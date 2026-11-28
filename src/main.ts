@@ -230,6 +230,19 @@ window.__numebois = {
 };
 mountSoundButton(app.sound);
 
+// Android sometimes leaves the status bar of the installed app shown (launch, keyboard, back
+// from another app): the next touch asks for the whole screen again.
+if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) {
+  window.addEventListener(
+    'pointerup',
+    () => {
+      if (document.fullscreenEnabled && !document.fullscreenElement)
+        document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
+    },
+    { capture: true, passive: true },
+  );
+}
+
 window.addEventListener('keydown', (event) => {
   if (event.target instanceof HTMLInputElement) return;
   if (event.key === 'g' || event.key === 'G') app.grow();
