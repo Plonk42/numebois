@@ -181,6 +181,7 @@ test('une astuce jusqu’au bout, puis sa page dans le Carnet', async ({ page })
   await expect(card).toHaveCount(0);
   await expect(pageButton).toBeVisible();
   await expect(pageButton).not.toContainText('Nouvelle page');
-  expect((await game(page)).phase).toBe('notebook');
+  // The probe is written after the DOM: wait for it.
+  await expect.poll(async () => (await game(page)).phase).toBe('notebook');
   expect(errors).toEqual([]);
 });
