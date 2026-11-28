@@ -46,7 +46,7 @@ test('prendre le paysage en photo, au cadrage ou en promenade', async ({ page })
   expect(errors).toEqual([]);
 });
 
-test('un tableau de l’Album change de saison le temps de la visite, et se prend en photo', async ({
+test('un tableau de l’Album change de saison et la garde, et se prend en photo', async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -135,14 +135,36 @@ test('un tableau de l’Album change de saison le temps de la visite, et se pren
     contentType: 'image/png',
   });
 
-  // The Album keeps the painting as it was framed; the painting in progress has not moved.
+  // The Album keeps the season chosen, its picture taken again, after a reload too; the
+  // painting in progress has not moved.
+  const thumbnail = page.locator('#album .pages img');
   await page.getByRole('button', { name: 'Retour à l’album' }).click();
+  await expect(thumbnail).toHaveAttribute('src', /^data:image\/webp;base64,/);
+  // Written in IndexedDB before the reload.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<string>((resolve) => {
+            const request = indexedDB.open('numebois', 1);
+            request.onsuccess = () => {
+              const read = request.result.transaction('kv').objectStore('kv').get('numebois:album');
+              read.onsuccess = () => resolve(String(read.result));
+            };
+          }),
+      ),
+    )
+    .toContain('"season":"winter"');
+  await page.reload();
+  await page.evaluate(() => window.__numebois!.ready);
+  await page.locator('#album-button').click();
+  await expect(thumbnail).toHaveAttribute('src', /^data:image\/webp;base64,/);
   await page.locator('#album .pages button').first().click();
-  await expect(picker.getByRole('button', { name: 'L’été' })).toHaveAttribute(
+  await expect(picker.getByRole('button', { name: 'L’hiver' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  expect(await describe()).toMatchObject({ seed: 5, season: 'summer' });
+  expect(await describe()).toMatchObject({ seed: 5, season: 'winter' });
   await page.getByRole('button', { name: 'Retour à l’album' }).click();
   await page.locator('#album').getByRole('button', { name: 'Fermer' }).click();
   await expect(picker).toHaveCount(0);

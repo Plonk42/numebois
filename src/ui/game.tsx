@@ -935,11 +935,20 @@ function Game(props: Props) {
     setTurnFrom(back);
     setPhase('turning');
     void forest.changeSeason(choice).then((next) => {
-      // A painting of the Album takes it for this visit only: the Album keeps it as it was framed.
-      if (back === 'visiting') setPage((visited) => visited && { ...visited, description: next });
+      if (back === 'visiting') keepSeason(next);
       setArrival(null);
       setPhase(back);
     });
+  };
+
+  /** A painting of the Album keeps the season chosen in it, with its picture taken again. */
+  const keepSeason = (description: SceneDescription) => {
+    if (!page) return;
+    const entry = { ...page, description, picture: forest.picture() };
+    const entries = album.map((other) => (other === page ? entry : other));
+    setAlbum(entries);
+    props.saveAlbum(entries);
+    setPage(entry);
   };
 
   const plant = (slot: number) => {
