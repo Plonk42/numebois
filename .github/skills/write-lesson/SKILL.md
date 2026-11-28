@@ -11,7 +11,7 @@ Le mot « leçon » n'apparaît jamais dans le jeu : « Plume te montre une astu
 
 1. **Fichier :** `src/domains/<domain>/lessons/<nom>.ts`, `defineLesson` (`src/core/registry.ts`), id stable `<notion>/<nom>` (la sauvegarde garde les pages du Carnet par id), `title` court (le haut de l'ardoise et la page du Carnet). Ajoutée à `lessons` du domaine (`defineDomain`).
 2. **Étapes** (`LessonStep`, `src/core/types.ts`), 6 au plus :
-   - `explain` : le texte de Plume, en grand ; avec `figure` (tableau de numération, droite graduée, plaques-barres-cubes), ou `demo`, un exercice que le widget joue tout seul (le pavé tape la réponse, l'opération posée écrit colonne par colonne avec la bulle de Plume ; les autres widgets montrent la réponse) ;
+   - `explain` : le texte de Plume, en grand ; avec `figure` (tableau de numération, droite graduée, plaques-barres-petits carrés), ou `demo`, un exercice que le widget joue tout seul (le pavé tape la réponse, l'opération posée écrit colonne par colonne avec la bulle de Plume ; les autres widgets montrent la réponse) ;
    - `manipulate` : l'enfant essaie sur un widget ;
    - `guidedExample` : un exemple fait avec Plume (une opération posée en mode `guided` : Plume dit chaque colonne) ;
    - `check` : 2 ou 3 exercices de la notion tirés au `level` donné.

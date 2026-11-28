@@ -116,7 +116,7 @@ export type ExerciseInput =
 export type Figure =
   /** The arrow on a tick, or with `strip` a strip from the start of the line to it, to measure. */
   | { kind: 'number-line'; line: NumberLine; arrow: number; strip?: boolean }
-  /** Base-ten blocks: plates of 100, bars of 10 and cubes of 1. */
+  /** Base-ten blocks: plates of 100, bars of 10 and small squares of 1. */
   | { kind: 'blocks'; hundreds: number; tens: number; units: number }
   /** A place-value table, one column per rank down to the units, a digit in each. */
   | { kind: 'place-value'; digits: readonly number[] }

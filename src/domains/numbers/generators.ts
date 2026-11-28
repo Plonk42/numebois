@@ -123,7 +123,7 @@ export type DecomposeShow =
   | 'mixed'
   /** 300 + 20 + 4. */
   | 'sum'
-  /** Plates, bars and cubes (`Figure` blocks). */
+  /** Plates, bars and small squares (`Figure` blocks). */
   | 'blocks'
   /** The number in the place-value table, to read a column (`Figure` place-value). */
   | 'table';

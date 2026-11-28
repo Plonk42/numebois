@@ -22,8 +22,10 @@ export function PlaceValueFigure({ digits }: { digits: readonly number[] }) {
 
 const CELL = 5.6;
 const PLATE = CELL * 10;
-const BAR = 12;
-const CUBE = 16;
+const BAR = CELL;
+/** Bigger than a cell, to stay easy to count; three rows fit the height of a plate. */
+const UNIT = 16;
+const UNIT_GAP = (PLATE - 3 * UNIT) / 2;
 const GAP = 8;
 const BAR_GAP = 4;
 const PLATE_COLUMNS = 3;
@@ -38,7 +40,7 @@ function Grid({ x, y, columns }: { x: number; y: number; columns: number }) {
   }
   return (
     <g>
-      <rect x={x} y={y} width={width} height={PLATE} rx={2} />
+      <rect x={x} y={y} width={width} height={PLATE} rx={columns === 10 ? 2 : 1} />
       <path d={lines.join('')} />
     </g>
   );
@@ -46,7 +48,7 @@ function Grid({ x, y, columns }: { x: number; y: number; columns: number }) {
 
 /**
  * Base-ten blocks, hundreds on the left, tens in the middle, units on the right: plates of
- * 10 × 10 cells in rows of three, bars of 10 cells side by side, cubes three by three.
+ * 10 × 10 cells in rows of three, bars of 10 cells side by side, small squares three by three.
  */
 export function BlocksFigure({
   hundreds,
@@ -62,9 +64,9 @@ export function BlocksFigure({
   const platesWidth = Math.min(hundreds, PLATE_COLUMNS) * (PLATE + GAP) - GAP;
   const barsX = platesWidth + 3 * GAP;
   const barsWidth = tens * (BAR + BAR_GAP) - BAR_GAP;
-  const cubesX = barsX + barsWidth + 3 * GAP;
-  const cubeRows = Math.ceil(units / 3);
-  const width = cubesX + Math.min(units, 3) * (CUBE + 6) - 6;
+  const unitsX = barsX + barsWidth + 3 * GAP;
+  const unitRows = Math.ceil(units / 3);
+  const width = unitsX + Math.min(units, 3) * (UNIT + UNIT_GAP) - UNIT_GAP;
   return (
     <svg class="blocks" viewBox={`-2 -2 ${width + 4} ${height + 4}`}>
       <g class="r2">
@@ -86,10 +88,10 @@ export function BlocksFigure({
         {Array.from({ length: units }, (_, i) => (
           <rect
             key={i}
-            x={cubesX + (i % 3) * (CUBE + 6)}
-            y={height - (cubeRows - Math.floor(i / 3)) * (CUBE + 6) + 6}
-            width={CUBE}
-            height={CUBE}
+            x={unitsX + (i % 3) * (UNIT + UNIT_GAP)}
+            y={height - (unitRows - Math.floor(i / 3)) * (UNIT + UNIT_GAP) + UNIT_GAP}
+            width={UNIT}
+            height={UNIT}
             rx={2}
           />
         ))}

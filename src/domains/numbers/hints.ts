@@ -94,12 +94,12 @@ const COMPOSE_METHOD: Record<DecomposeExercise['show'], string> = {
   named: 'Un chiffre par rang, dans l’ordre.',
   mixed: 'Remets chaque nombre à son rang. Un rang vide, c’est 0.',
   sum: 'Chaque nombre donne le chiffre d’un rang. Un rang vide, c’est 0.',
-  blocks: 'Une plaque, c’est 100. Une barre, 10. Un cube, 1.',
+  blocks: 'Une plaque, c’est 100. Une barre, 10. Un petit carré, 1.',
   table: 'Lis les chiffres du tableau, de gauche à droite.',
 };
 
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count >= 2 ? 's' : ''}`;
+function plural(count: number, one: string, many = `${one}s`): string {
+  return `${count} ${count >= 2 ? many : one}`;
 }
 
 /** What a wrong digit or count tells: another rank's digit, the digit alone, another count. */
@@ -147,7 +147,7 @@ function decomposeMethod(exercise: DecomposeExercise, attempt: 1 | 2): string {
     if (attempt === 1) return COMPOSE_METHOD[show];
     if (show === 'blocks') {
       const [hundreds, tens, units] = [...String(value)].map(Number);
-      return `${plural(hundreds, 'plaque')}, ${plural(tens, 'barre')}, ${plural(units, 'cube')} : ${formatNumber(value)}.`;
+      return `${plural(hundreds, 'plaque')}, ${plural(tens, 'barre')}, ${plural(units, 'petit carré', 'petits carrés')} : ${formatNumber(value)}.`;
     }
     return `${ranks} : ${formatNumber(value)}.`;
   }

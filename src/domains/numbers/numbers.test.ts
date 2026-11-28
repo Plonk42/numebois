@@ -254,8 +254,8 @@ describe('lire, décomposer, comparer, ranger', () => {
       answer: String(value),
       show,
     });
-    expect(decomposeHint(at(324, 'blocks'), 2)).toBe('3 plaques, 2 barres, 4 cubes : 324.');
-    expect(decomposeHint(at(111, 'blocks'), 2)).toBe('1 plaque, 1 barre, 1 cube : 111.');
+    expect(decomposeHint(at(324, 'blocks'), 2)).toBe('3 plaques, 2 barres, 4 petits carrés : 324.');
+    expect(decomposeHint(at(111, 'blocks'), 2)).toBe('1 plaque, 1 barre, 1 petit carré : 111.');
     expect(decomposeHint(at(3042, 'named'), 2)).toBe(
       '3 milliers, 0 centaine, 4 dizaines, 2 unités : 3\u202f042.',
     );

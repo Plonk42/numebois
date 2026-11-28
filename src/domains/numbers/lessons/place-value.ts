@@ -14,7 +14,7 @@ export const PLACE_VALUE = defineLesson({
     },
     {
       kind: 'explain',
-      text: 'Le 3 vaut 3 centaines : 300.\nLe 4 vaut 4 dizaines : 40.\nLe 7 vaut 7 unités.',
+      text: '3 plaques, c’est 3 centaines : 300.\n4 barres, c’est 4 dizaines : 40.\n7 petits carrés, c’est 7 unités : 7.',
       figure: { kind: 'blocks', hundreds: 3, tens: 4, units: 7 },
     },
     {
@@ -24,7 +24,7 @@ export const PLACE_VALUE = defineLesson({
     },
     {
       kind: 'guidedExample',
-      text: 'Une plaque vaut 100, une barre 10, un cube 1.\nCompte les plaques, puis les barres, puis les cubes.',
+      text: 'Une plaque vaut 100, une barre 10, un petit carré 1.\nCompte les plaques, puis les barres, puis les petits carrés.',
       exercise: composeExercise(526, 'blocks', 0),
     },
     { kind: 'check', count: 2, level: 0 },
