@@ -404,6 +404,17 @@ export class Stage {
     return image.toDataURL('image/webp', 0.8);
   }
 
+  /** The view on screen at the canvas's full size, as a JPEG; the frame loop draws over it next. */
+  photo(): Promise<Blob | null> {
+    this.render();
+    const source = this.renderer.domElement;
+    const image = document.createElement('canvas');
+    image.width = source.width;
+    image.height = source.height;
+    image.getContext('2d')!.drawImage(source, 0, 0);
+    return new Promise((resolve) => image.toBlob(resolve, 'image/jpeg', 0.92));
+  }
+
   dispose(): void {
     this.explorer.dispose();
     this.renderer.dispose();

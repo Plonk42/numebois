@@ -81,6 +81,7 @@ import { Plume, type Mood } from './character';
 import { RARE_ARRIVALS } from './rares';
 import { LeafIcon, plural, Reserve, SeedIcon } from './reserve';
 import { SEASON_LABELS, SeasonPicker } from './seasons';
+import { PhotoButton } from './photo';
 import { ANIMAL_LABELS, Shop, ShopHint } from './shop';
 import { Slate, type SlateHint } from './slate';
 import { Spots, type SpotsForest } from './spots';
@@ -195,8 +196,8 @@ export interface GameForest extends SpotsForest {
   plant(slot: number, day: number): Promise<unknown>;
   /** Brings a bought animal into the meadow; resolves once it has settled. */
   adopt(animal: AnimalName): Promise<unknown>;
-  /** Shows the painting in another season or at night (a bought one joins); resolves once shown. */
-  changeSeason(choice: SeasonChoice): Promise<unknown>;
+  /** Shows the painting on screen in another season or at night (a bought one joins); resolves once shown. */
+  changeSeason(choice: SeasonChoice): Promise<SceneDescription>;
   /** Brings a bought rare element into the painting; resolves once shown. */
   addRare(rare: RareName): Promise<unknown>;
   /** Picture of an animal for the shop, null while the animals load. */
@@ -213,6 +214,8 @@ export interface GameForest extends SpotsForest {
   finale(): Promise<unknown>;
   /** The painting shown, at its framing, as a small image. */
   picture(): string;
+  /** What the screen shows of the landscape, without the interface, as a JPEG. */
+  photo(): Promise<Blob | null>;
   /** Shows another painting (Album, next one; null: the one in progress), built at once. */
   show(description: SceneDescription | null): void;
   /** A new painting in progress, built at once. */
@@ -492,8 +495,8 @@ function Game(props: Props) {
   const onTrail = TRAIL_PHASES.has(phase);
   /** The landscape is the child's: the reserve opens the shop, the trail and the Album wait. */
   const free = walking && !done;
-  /** The seasons answer during a walk and in the shop. */
-  const canTurn = free || phase === 'shop';
+  /** The seasons answer during a walk, in the shop and in a painting of the Album. */
+  const canTurn = free || phase === 'shop' || phase === 'visiting';
   /** Gestures move the view during a walk, in the forest or in a painting of the Album. */
   const roaming = walking || phase === 'visiting';
   useEffect(() => {
@@ -931,7 +934,9 @@ function Game(props: Props) {
     const back = phase;
     setTurnFrom(back);
     setPhase('turning');
-    void forest.changeSeason(choice).then(() => {
+    void forest.changeSeason(choice).then((next) => {
+      // A painting of the Album takes it for this visit only: the Album keeps it as it was framed.
+      if (back === 'visiting') setPage((visited) => visited && { ...visited, description: next });
       setArrival(null);
       setPhase(back);
     });
@@ -1206,7 +1211,9 @@ function Game(props: Props) {
       onNext: phase === 'reveal' ? proceed : undefined,
     };
   }
-  const seasonChoices = choicesOf(forest.description());
+  /** The painting on screen: one of the Album during a visit, otherwise the one in progress. */
+  const onScreen = page?.description ?? forest.description();
+  const seasonChoices = choicesOf(onScreen);
   const items = shopItems(forest.description());
   const affordable = items.some((item) => canBuy(item, leaves, seeds));
   // Between two trails, the next one waits with its sign, a touch on it starts it; it stays
@@ -1285,7 +1292,7 @@ function Game(props: Props) {
       {seasonChoices.length > 1 && (canTurn || phase === 'turning') && (
         <SeasonPicker
           choices={seasonChoices}
-          shown={shownChoice(forest.description())}
+          shown={shownChoice(onScreen)}
           active={canTurn}
           onPick={(s) => {
             if (canTurn) turn(s);
@@ -1322,7 +1329,15 @@ function Game(props: Props) {
       <div id="dim" class={(onTrail && !away) || phase === 'lesson' ? 'on' : ''} />
       {gift && phase === 'seed' && <SeedGift {...gift} />}
       {phase === 'choosing' && <Spots forest={forest} slots={spots} onPick={plant} />}
-      {roaming && !done && <Walk away={viewAway} onRecenter={() => forest.recenter()} />}
+      {roaming && !done && (
+        <Walk
+          away={viewAway}
+          onRecenter={() => forest.recenter()}
+          // Under the sound button, the Album's book and the Carnet, when they are there.
+          photoRow={walking ? 1 + Number(album.length > 0) + Number(pages.length > 0) : 1}
+          onPhoto={() => forest.photo()}
+        />
+      )}
       {free && album.length > 0 && <AlbumButton onOpen={openAlbum} />}
       {free && pages.length > 0 && (
         <NotebookButton
@@ -1588,12 +1603,16 @@ interface WalkProps {
   /** The view has left the framing. */
   away: boolean;
   onRecenter(): void;
+  /** Place of the camera in the column of round buttons on the right. */
+  photoRow: number;
+  onPhoto(): Promise<Blob | null>;
 }
 
-/** During a walk in the forest: the whole forest again once the view has left it. */
-function Walk({ away, onRecenter }: WalkProps) {
+/** During a walk in the forest: the whole forest again once the view has left it, and photos. */
+function Walk({ away, onRecenter, photoRow, onPhoto }: WalkProps) {
   return (
     <section id="walk" aria-label="Promenade dans le paysage">
+      <PhotoButton row={photoRow} onTake={onPhoto} />
       {away && (
         <button type="button" class="whole" onPointerDown={onRecenter}>
           <svg viewBox="0 0 32 32" aria-hidden="true">

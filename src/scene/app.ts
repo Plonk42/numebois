@@ -192,6 +192,11 @@ export class SceneApp {
     return this.stage.capture(PICTURE_PX);
   }
 
+  /** What the screen shows of the landscape, explored or not, without the interface. */
+  photo(): Promise<Blob | null> {
+    return this.stage.photo();
+  }
+
   get qualityChoice(): Quality | 'auto' {
     return this.governor ? 'auto' : this.quality;
   }
@@ -379,11 +384,12 @@ export class SceneApp {
   }
 
   /**
-   * The painting takes another of its seasons or the night, under the veil, without moving
-   * anything; a bought one joins them. Resolves once the veil is gone, with the new description.
+   * The painting shown (in progress, or of the Album) takes another of its seasons or the night,
+   * under the veil, without moving anything; a bought one joins them. Resolves once the veil is
+   * gone, with the new description.
    */
   async changeSeason(choice: SeasonChoice): Promise<SceneDescription> {
-    const before = this.description;
+    const before = this.shown;
     const next = choose(before, choice);
     if (!isBought(before, choice)) this.sound.reward('element');
     await this.veiled(next);
@@ -398,11 +404,12 @@ export class SceneApp {
     return next;
   }
 
-  /** The painting becomes `next` under the veil; resolves once the veil is gone. */
+  /** The painting shown becomes `next` under the veil; resolves once the veil is gone. */
   private async veiled(next: SceneDescription): Promise<void> {
     this.veil.classList.add('on', 'quiet');
     await wait(VEIL_IN_MS);
-    this.description = next;
+    if (this.other) this.other = next;
+    else this.description = next;
     this.rebuild();
     this.veil.classList.remove('on');
     await wait(VEIL_OUT_MS);

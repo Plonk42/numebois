@@ -561,6 +561,62 @@
   fill: #8cc56c;
   stroke-width: 2;
 }
+/* The camera, in the column of round buttons on the right: a flash, then where the photo went. */
+#walk #photo-button {
+  right: 12px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 2px 8px rgba(0, 40, 80, 0.18);
+  touch-action: manipulation;
+}
+#photo-button svg {
+  width: 34px;
+  height: 34px;
+  stroke: #2f5d4a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+#photo-button .body {
+  fill: #fff6dc;
+}
+#photo-button .lens {
+  fill: #9fd3e8;
+}
+#walk #photo-flash {
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  opacity: 0;
+  animation: photo-flash 0.5s ease-out;
+}
+@keyframes photo-flash {
+  from {
+    opacity: 0.85;
+  }
+}
+#walk #photo-said {
+  right: 80px;
+  margin: 0;
+  height: 56px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  border-radius: 28px;
+  font-size: 24px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #2f5d4a;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 40, 80, 0.18);
+  pointer-events: none;
+  animation: walk-in 0.3s ease;
+}
 
 /* The trail: a tiny diorama of the forest, its sign, then a stepping stone per question, to a
    tree. Always at the bottom: small during a trail; between two trails, bigger: the way on. */

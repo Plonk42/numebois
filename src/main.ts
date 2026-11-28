@@ -134,6 +134,7 @@ const ready = sceneOnly
             ready: started,
             finale: () => app.finale(),
             picture: () => app.picture(),
+            photo: () => app.photo(),
             show: (description) => app.show(description),
             start: (description) => app.setDescription(description),
             cover: (on) => app.cover(on),
