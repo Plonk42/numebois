@@ -51,7 +51,8 @@ test('une boucle jouable : questions, indices et feuilles', async ({ page }) => 
   const before = await five.boundingBox();
   await validate.click();
   await expect(card.locator('.hint')).toContainText('Presque !');
-  await expect(card.locator('.hint')).toContainText('Un chiffre par rang');
+  // Only the last digit is wrong: Plume names its rank.
+  await expect(card.locator('.hint')).toContainText('Regarde les unités.');
   await expect(plume).toHaveClass(/talk/);
   // The answer tried keeps a soft colour, never red, until the child changes it.
   await expect(card.locator('.answer.tried')).toBeVisible();
