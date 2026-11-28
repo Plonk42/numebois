@@ -257,7 +257,8 @@ test('un sentier complet : 10 pierres, un résumé bienveillant, et la forêt po
   // its sign calling: a touch on it starts the next one.
   await expect(end).toHaveCount(0);
   await expect(page.locator('#walk')).toBeVisible();
-  await expect(page.locator('#walk button')).toHaveCount(0);
+  // At the framing, no « Revenir »: only the camera.
+  await expect(page.locator('#walk button')).toHaveAccessibleName('Prendre une photo');
   expect((await game(page)).phase).toBe('walking');
   await expect(page.locator('#reserve')).toHaveClass(/ready/);
   // Plume points up to the reserve, once, until the shop has been opened (#205).
