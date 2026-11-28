@@ -26,8 +26,8 @@
   top: 12px;
   left: 50%;
   z-index: 4;
-  width: min(840px, calc(100vw - 440px));
-  height: min(692px, calc(100vh - 108px));
+  width: min(840px, calc(var(--vw) - 440px));
+  height: min(692px, calc(var(--vh) - 108px));
   box-sizing: border-box;
   padding: 16px 28px 22px;
   display: flex;
@@ -1329,7 +1329,7 @@
   left: 50%;
   bottom: 24px;
   z-index: 4;
-  width: min(720px, calc(100vw - 180px));
+  width: min(720px, calc(var(--vw) - 180px));
   box-sizing: border-box;
   padding: 22px 32px 26px;
   display: flex;
@@ -1669,8 +1669,8 @@
 #drill-tree {
   top: 76px;
   bottom: auto;
-  width: min(1150px, calc(100vw - 130px));
-  height: calc(100vh - 92px);
+  width: min(1150px, calc(var(--vw) - 130px));
+  height: calc(var(--vh) - 92px);
   padding: 12px 24px 14px;
   gap: 6px;
 }
@@ -1925,7 +1925,7 @@
 /* The sky or the path over the slate: the slate steps down to leave them room. */
 #question:has(.challenge-bar) {
   top: 112px;
-  height: min(676px, calc(100vh - 124px));
+  height: min(676px, calc(var(--vh) - 124px));
 }
 .challenge-bar {
   position: absolute;

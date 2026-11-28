@@ -16,7 +16,7 @@ const MASTERY_LABELS: Record<MasteryStage, string> = {
 const STYLE = `
 #sandbox-panel {
   position: fixed; top: 80px; right: 8px; z-index: 20; width: 204px;
-  max-height: calc(100vh - 96px); overflow-y: auto; box-sizing: border-box;
+  max-height: calc(var(--vh) - 96px); overflow-y: auto; box-sizing: border-box;
   font: 12px/1.35 system-ui, sans-serif; color: #17324a;
   background: rgba(255, 255, 255, 0.9); border-radius: 12px; padding: 8px 10px;
   box-shadow: 0 2px 10px rgba(0, 40, 80, 0.2);

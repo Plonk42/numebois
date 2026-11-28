@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { pageZoom } from '../scene/render/page-zoom';
 
 /** What will grow there: a tree, or a grove of bushes and flowers. */
 function KindIcon({ kind }: { kind: 'tree' | 'grove' | null }) {
@@ -49,8 +50,9 @@ export function Spots({ forest, slots, onPick }: Props) {
         const at = forest.slotOnScreen(slot);
         if (!button || !at) return;
         // Whole pixels: the slow orbit moves a spot a pixel at a time, not every frame.
-        const x = Math.round(Math.min(window.innerWidth - EDGE, Math.max(EDGE, at.x)));
-        const y = Math.round(Math.min(window.innerHeight - EDGE, Math.max(TOP, at.y)));
+        const zoom = pageZoom();
+        const x = Math.round(Math.min(window.innerWidth / zoom - EDGE, Math.max(EDGE, at.x)));
+        const y = Math.round(Math.min(window.innerHeight / zoom - EDGE, Math.max(TOP, at.y)));
         button.style.transform = `translate(${x}px, ${y}px)`;
       });
       frame = requestAnimationFrame(follow);

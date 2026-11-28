@@ -4,15 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
-      // Smaller than the tablet (a phone): its 1280×800 layout, scaled down whole by the browser.
-      if (innerWidth < 1280 || innerHeight < 720)
-        document.querySelector('meta[name=viewport]').content =
-          'width=' + Math.ceil(Math.max(1280, (800 * innerWidth) / innerHeight));
+      // Smaller than the tablet (a phone): its 1280×800 layout, zoomed out whole. Not with the
+      // meta viewport: Chrome ignores it in fullscreen.
+      const fitPage = () => {
+        const small = innerWidth < 1280 || innerHeight < 720;
+        const zoom = small ? Math.min(innerWidth / 1280, innerHeight / 800) : 1;
+        document.documentElement.style.zoom = String(zoom);
+        document.documentElement.style.setProperty('--zoom', String(zoom));
+      };
+      fitPage();
+      addEventListener('resize', fitPage);
     </script>
     <meta name="theme-color" content="#9ed0ee" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <title>Numebois</title>
     <style>
+      /* The viewport in pixels of the zoomed page: zoom scales vw and vh too. */
+      :root {
+        --vw: calc(100vw / var(--zoom, 1));
+        --vh: calc(100vh / var(--zoom, 1));
+      }
       html,
       body {
         margin: 0;

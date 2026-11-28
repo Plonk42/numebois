@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Explorer } from './explore';
+import { pageZoom } from './page-zoom';
 import type { QualitySettings } from './quality';
 
 export interface Frame {
@@ -36,9 +37,9 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Screen pixels per CSS pixel, the page scale of a phone (index.html) included. */
+/** Screen pixels per CSS pixel of the page, its zoom on a phone (index.html) included. */
 export function screenPixelRatio(): number {
-  return (window.devicePixelRatio || 1) * (window.visualViewport?.scale ?? 1);
+  return (window.devicePixelRatio || 1) * (window.visualViewport?.scale ?? 1) * pageZoom();
 }
 
 /**
@@ -117,8 +118,8 @@ export class Stage {
 
   /** Resolution is capped: min(screen pixels per CSS pixel, cap of the quality tier). */
   resize(): void {
-    const width = this.canvas.clientWidth || window.innerWidth;
-    const height = this.canvas.clientHeight || window.innerHeight;
+    const width = this.canvas.clientWidth || window.innerWidth / pageZoom();
+    const height = this.canvas.clientHeight || window.innerHeight / pageZoom();
     this.renderer.setPixelRatio(Math.min(screenPixelRatio(), this.pixelRatioCap));
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
