@@ -231,13 +231,8 @@ window.__numebois = {
 mountSoundButton(app.sound);
 
 // Android sometimes leaves the status bar of the installed app shown (launch, keyboard, back
-// from another app): the next touch asks for the whole screen again. Not on a phone: Chrome
-// ignores the meta viewport in element fullscreen, which undoes the scaling of index.html.
-if (
-  matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches &&
-  screen.width >= 1280 &&
-  screen.height >= 720
-) {
+// from another app): the next touch asks for the whole screen again.
+if (matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) {
   window.addEventListener(
     'pointerup',
     () => {

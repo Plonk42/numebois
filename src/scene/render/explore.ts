@@ -1,3 +1,5 @@
+import { pageZoom } from './page-zoom';
+
 /** How far the child may explore around the framing (#72): degrees, and zoom factor. */
 export const EXPLORE_LIMITS = { yaw: 35, pitch: 8, zoom: 2.5 } as const;
 
@@ -241,22 +243,20 @@ export class Explorer {
     if (!this.enabled || this.pointers.size >= 2) return;
     event.preventDefault();
     this.element.setPointerCapture?.(event.pointerId);
+    const zoom = pageZoom();
+    const x = event.clientX / zoom;
+    const y = event.clientY / zoom;
     this.tap =
-      this.pointers.size === 0 && event.button === 0
-        ? { id: event.pointerId, x: event.clientX, y: event.clientY }
-        : null;
-    this.pointers.set(event.pointerId, {
-      x: event.clientX,
-      y: event.clientY,
-      button: event.button,
-    });
+      this.pointers.size === 0 && event.button === 0 ? { id: event.pointerId, x, y } : null;
+    this.pointers.set(event.pointerId, { x, y, button: event.button });
   };
 
   private readonly move = (event: PointerEvent) => {
     const before = this.pointers.get(event.pointerId);
     if (!this.enabled || !before) return;
     event.preventDefault();
-    const after = { x: event.clientX, y: event.clientY, button: before.button };
+    const zoom = pageZoom();
+    const after = { x: event.clientX / zoom, y: event.clientY / zoom, button: before.button };
     const tap = this.tap;
     if (tap && Math.hypot(after.x - tap.x, after.y - tap.y) > TAP_PX) this.tap = null;
     if (this.pointers.size === 1) {
@@ -297,7 +297,8 @@ export class Explorer {
     this.tap = null;
     if (event.type === 'pointerup' && this.enabled) {
       const box = this.element.getBoundingClientRect();
-      this.onTap?.(tap.x - box.left, tap.y - box.top);
+      const zoom = pageZoom();
+      this.onTap?.(tap.x - box.left / zoom, tap.y - box.top / zoom);
     }
   };
 

@@ -92,7 +92,7 @@
   margin-top: 12px;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: min(480px, calc((100vw - 200px) / var(--count)));
+  grid-auto-columns: min(480px, calc((var(--vw) - 200px) / var(--count)));
   gap: 20px;
 }
 
@@ -180,7 +180,7 @@
   bottom: 20px;
   left: 50%;
   z-index: 4;
-  width: min(1100px, calc(100vw - 48px));
+  width: min(1100px, calc(var(--vw) - 48px));
   box-sizing: border-box;
   padding: 18px 28px 22px;
   display: flex;
@@ -249,7 +249,7 @@
   bottom: 24px;
   z-index: 5;
   width: 330px;
-  max-height: calc(100vh - 120px);
+  max-height: calc(var(--vh) - 120px);
   box-sizing: border-box;
   padding: 16px 22px 20px;
   display: flex;

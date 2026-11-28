@@ -1,6 +1,7 @@
 import type { RefObject } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { pageZoom } from '../scene/render/page-zoom';
 
 /** Taps on the reserve, each soon after the last, that open the parent menu. */
 const PARENT_TAPS = 10;
@@ -56,10 +57,11 @@ function Flying({ flight, to, onLanded }: { flight: Flight; to: Element; onLande
   useLayoutEffect(() => {
     const target = to.getBoundingClientRect();
     const { from } = flight;
-    const x0 = from.left + from.width / 2;
-    const y0 = from.top + from.height / 2;
-    const x1 = target.left + target.width / 2;
-    const y1 = target.top + target.height / 2;
+    const zoom = pageZoom();
+    const x0 = (from.left + from.width / 2) / zoom;
+    const y0 = (from.top + from.height / 2) / zoom;
+    const x1 = (target.left + target.width / 2) / zoom;
+    const y1 = (target.top + target.height / 2) / zoom;
     // An arc: up and out first, then into the counter.
     const mx = (x0 + x1) / 2;
     const my = Math.min(y0, y1) - 60;

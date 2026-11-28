@@ -751,8 +751,8 @@
   left: 50%;
   z-index: 10;
   transform: translate(-50%, -50%);
-  width: min(1000px, calc(100vw - 32px));
-  height: calc(100vh - 32px);
+  width: min(1000px, calc(var(--vw) - 32px));
+  height: calc(var(--vh) - 32px);
   max-height: 760px;
   box-sizing: border-box;
   padding: 20px 24px;

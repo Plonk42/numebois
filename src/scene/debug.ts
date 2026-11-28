@@ -23,7 +23,7 @@ const SEASON_LABELS: Record<Season, string> = {
 const STYLE = `
 #debug-panel {
   position: fixed; top: 8px; left: 8px; z-index: 10; width: 250px;
-  max-height: calc(100vh - 16px); overflow-y: auto; box-sizing: border-box;
+  max-height: calc(var(--vh) - 16px); overflow-y: auto; box-sizing: border-box;
   font: 13px/1.35 system-ui, sans-serif; color: #17324a;
   background: rgba(255, 255, 255, 0.86); border-radius: 12px; padding: 10px 12px;
   box-shadow: 0 2px 10px rgba(0, 40, 80, 0.2);
