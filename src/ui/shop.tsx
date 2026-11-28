@@ -1,6 +1,7 @@
 import type { AnimalName } from '../scene/animal-catalog';
 import { GRAND_RARES } from '../scene/description';
 import { canBuy, type Article, type ShopItem } from '../scene/shop';
+import { Plume } from './character';
 import { RARE_LABELS, RareIcon } from './rares';
 import { LeafIcon, plural, SeedIcon, SproutIcon } from './reserve';
 import { SEASON_LABELS, SeasonIcon } from './seasons';
@@ -116,5 +117,19 @@ export function Shop({ items, leaves, seeds, portrait, onBuy }: Props) {
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * The first time the reserve holds enough to buy something, Plume points up to it (#205). It
+ * stays until the child has opened the shop; there is no name for it in the game.
+ */
+export function ShopHint() {
+  return (
+    <section id="shop-hint" aria-live="polite">
+      <Plume mood="talk" />
+      <p class="title">Tes feuilles font grandir la forêt !</p>
+      <p class="note">Touche ta réserve pour choisir ce qui pousse.</p>
+    </section>
   );
 }

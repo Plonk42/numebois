@@ -81,7 +81,7 @@ import { Plume, type Mood } from './character';
 import { RARE_ARRIVALS } from './rares';
 import { LeafIcon, plural, Reserve, SeedIcon } from './reserve';
 import { SEASON_LABELS, SeasonPicker } from './seasons';
-import { ANIMAL_LABELS, Shop } from './shop';
+import { ANIMAL_LABELS, Shop, ShopHint } from './shop';
 import { Slate, type SlateHint } from './slate';
 import { Spots, type SpotsForest } from './spots';
 import { TrailPath } from './trail-path';
@@ -308,6 +308,8 @@ interface Props {
   home: boolean;
   /** The child's first name, empty when not given. */
   name: string;
+  /** The shop was opened once: Plume no longer points to the reserve (#205). */
+  shopSeen: boolean;
   /** Plume asks the first name first. */
   askName: boolean;
   /** The astuces of the registry (#50), offered by the trail (#51), and the trial ones. */
@@ -362,6 +364,7 @@ function Game(props: Props) {
   });
   const [praise, setPraise] = useState(PRAISES[0]);
   const [name, setName] = useState(props.name);
+  const [shopSeen, setShopSeen] = useState(props.shopSeen);
   /** « Bonjour, Prénom ! » shows a moment when the game opens, once the landscape is there. */
   const [greeting, setGreeting] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -588,6 +591,7 @@ function Game(props: Props) {
         journal,
         recommended,
         name,
+        shopSeen,
         notebook: [...notebook],
         requests,
         notebookChoices: [...notebookChoices],
@@ -597,7 +601,19 @@ function Game(props: Props) {
   // Every answer changes the phase or the reserve, every element the phase: the save follows.
   useEffect(
     () => props.save(saveData()),
-    [leaves, seeds, phase, length, journal, recommended, name, notebook, requests, notebookChoices],
+    [
+      leaves,
+      seeds,
+      phase,
+      length,
+      journal,
+      recommended,
+      name,
+      shopSeen,
+      notebook,
+      requests,
+      notebookChoices,
+    ],
   );
   // The end of the trail: the basket empties into the reserve, then the forest is the child's.
   useEffect(() => {
@@ -1192,6 +1208,7 @@ function Game(props: Props) {
   }
   const seasonChoices = choicesOf(forest.description());
   const items = shopItems(forest.description());
+  const affordable = items.some((item) => canBuy(item, leaves, seeds));
   // Between two trails, the next one waits with its sign, a touch on it starts it; it stays
   // while the season turns, out of sight in the shop, the finale and the Album.
   const waiting = shown === 'walking' && !done;
@@ -1249,11 +1266,14 @@ function Game(props: Props) {
         // is within reach.
         button={waiting || SHOP_PHASES.has(shown)}
         open={SHOP_PHASES.has(shown)}
-        ready={free && items.some((item) => canBuy(item, leaves, seeds))}
+        ready={free && affordable}
         onTap={() => {
           if (menu) return;
-          if (free) setPhase('shop');
-          else closeShop();
+          if (free) {
+            // Opened with something to buy: Plume has no need to point to it any more.
+            if (affordable) setShopSeen(true);
+            setPhase('shop');
+          } else closeShop();
         }}
         // The taps opened and closed the shop: the parent menu takes its place.
         onParentTaps={() => {
@@ -1364,6 +1384,7 @@ function Game(props: Props) {
           <p class="title">{named('Bonjour !', name)}</p>
         </section>
       )}
+      {free && !viewAway && !shopSeen && affordable && <ShopHint />}
       {framed && (
         <Frame
           description={framed.description}
@@ -1714,6 +1735,7 @@ export function mountGame(
       probe={probe}
       home={home}
       name={name}
+      shopSeen={saved?.ok ? saved.data.shopSeen : false}
       askName={askName}
       lessons={known}
       trials={trials}

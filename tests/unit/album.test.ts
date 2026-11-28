@@ -83,6 +83,7 @@ describe('Album', () => {
         journal: { started: 20_411, acquired: [], automated: [] },
         recommended: null,
         name: '',
+        shopSeen: false,
         notebook: [],
         requests: { lesson: null, challenge: null },
         notebookChoices: [],

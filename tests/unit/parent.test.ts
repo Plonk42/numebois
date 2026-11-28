@@ -39,6 +39,7 @@ describe('tableau de bord parent (#47)', () => {
         journal: { started: 300, acquired: [], automated: [] },
         recommended: { skill: TABLES.id, group },
         name: 'Zébulon',
+        shopSeen: false,
         notebook: ['mental-math.add/essai'],
         requests: { lesson: null, challenge: null },
         notebookChoices: [],

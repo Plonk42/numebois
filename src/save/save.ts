@@ -38,6 +38,8 @@ export interface SaveData extends SessionSnapshot {
   recommended: Recommended | null;
   /** The child's first name, kept on the tablet only (#138); empty when not given. */
   name: string;
+  /** The shop was opened once: Plume stops pointing to the reserve (#205). */
+  shopSeen: boolean;
   /** The astuces seen to the end, in the Carnet (#50). */
   notebook: string[];
   /** The homework of the week asked for the next trail, and the Carnet's choices (#54). */
@@ -177,6 +179,7 @@ export function parseSave(json: string, skills: readonly Skill[]): ParsedSave {
       facts: value.facts.filter((f) => facts.has(f.fact)),
       history: value.history,
       records: (value.records ?? []).filter((r) => levels.has(r.skill)),
+      shopSeen: value.shopSeen === true,
       ...parent,
     },
   };
@@ -218,6 +221,7 @@ export function practiceSave(
       plays: [],
       recommended: null,
       name: '',
+      shopSeen: false,
       notebook: [],
       requests: NO_REQUESTS,
       notebookChoices: [],

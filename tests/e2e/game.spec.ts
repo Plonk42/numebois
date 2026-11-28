@@ -259,6 +259,9 @@ test('un sentier complet : 10 pierres, un résumé bienveillant, et la forêt po
   await expect(page.locator('#walk button')).toHaveCount(0);
   expect((await game(page)).phase).toBe('walking');
   await expect(page.locator('#reserve')).toHaveClass(/ready/);
+  // Plume points up to the reserve, once, until the shop has been opened (#205).
+  const hint = page.locator('#shop-hint');
+  await expect(hint).toContainText('Touche ta réserve');
   const sign = page.getByRole('button', { name: 'Chemin du progrès' });
   await expect(sign).toHaveId('trail');
   await expect(sign.locator('.sign')).toHaveText('Chemindu progrès');
@@ -294,6 +297,7 @@ test('un sentier complet : 10 pierres, un résumé bienveillant, et la forêt po
   const shopCard = page.locator('#shop');
   await page.locator('#reserve').click();
   await expect(shopCard).toBeVisible();
+  await expect(hint).toHaveCount(0);
   await expect(page.locator('#walk')).toHaveCount(0);
   const shop = shopCard.locator('.articles');
   const shoot = shop.getByRole('button', { name: /^Une pousse,/ });
@@ -314,6 +318,7 @@ test('un sentier complet : 10 pierres, un résumé bienveillant, et la forêt po
   // Closed, the walk again; the reserve opens it again.
   await shopCard.getByRole('button', { name: 'Fermer' }).click();
   await expect(shopCard).toHaveCount(0);
+  await expect(hint).toHaveCount(0);
   await expect(page.locator('#walk')).toBeVisible();
   await page.locator('#reserve').click();
   await expect(shopCard).toBeVisible();
