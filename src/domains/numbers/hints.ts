@@ -44,7 +44,22 @@ function zerosLeftOut(value: number, tried?: Tried): string | null {
   return `Il manque ${missing > 1 ? 'des 0' : 'un 0'}`;
 }
 
-/** First line: the words cut by rank; second line: the zero left out, the method or the answer. */
+/** With as many digits as the number: two digits swapped, or the ranks to check. */
+function wrongRanks(value: number, tried?: Tried): string | null {
+  const answer = triedNumber(tried);
+  const [expected, written] = [String(value), String(answer)];
+  if (answer === null || answer === value || written.length !== expected.length) return null;
+  const wrong = [...expected].flatMap((digit, i) => (digit === written[i] ? [] : [i]));
+  const [i, j] = wrong;
+  if (wrong.length === 2 && expected[i] === written[j] && expected[j] === written[i]) {
+    return `Le ${expected[i]} et le ${expected[j]} ont changé de place.`;
+  }
+  if (wrong.length > 2 || expected.length > RANK_NAMES.length) return null;
+  const [first, second] = wrong.map((k) => `les ${RANK_NAMES[expected.length - 1 - k][1]}`);
+  return second ? `Regarde ${first} et ${second}.` : `Regarde ${first}.`;
+}
+
+/** First line: the words cut by rank; second line: the slip, the method or the answer. */
 export function writeDigitsHint(
   exercise: WriteDigitsExercise,
   attempt: 1 | 2,
@@ -55,6 +70,8 @@ export function writeDigitsHint(
   if (attempt === 2) return `${parts}\n${rankCount(value)} : ${formatNumber(value)}.`;
   const zeros = zerosLeftOut(value, tried);
   if (zeros) return `${parts}\n${zeros} : un rang vide, c’est 0.`;
+  const slip = wrongRanks(value, tried);
+  if (slip) return `${parts}\n${slip}`;
   if (hasEmptyRank(value)) return `${parts}\nUn chiffre par rang. Un rang vide, c’est 0.`;
   const ranks =
     value >= 1000 ? 'milliers, centaines, dizaines, unités' : 'centaines, dizaines, unités';

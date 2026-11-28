@@ -398,6 +398,16 @@ describe('indices après une erreur (#168)', () => {
     );
     const thousands = { ...write, value: 3002, answer: '3002' };
     expect(writeDigitsHint(thousands, 1, tried(32))).toContain('Il manque des 0');
+    const swapped = { ...write, value: 1057, answer: '1057' };
+    expect(writeDigitsHint(swapped, 1, tried(1075))).toBe(
+      'mille · cinquante-sept\nLe 5 et le 7 ont changé de place.',
+    );
+    expect(writeDigitsHint(swapped, 1, tried(1058))).toContain('\nRegarde les unités.');
+    expect(writeDigitsHint(swapped, 1, tried(1068))).toContain(
+      '\nRegarde les dizaines et les unités.',
+    );
+    expect(writeDigitsHint(swapped, 1, tried(10057))).toContain('Un rang vide, c’est 0.');
+    expect(writeDigitsHint(swapped, 1, tried(2168))).toContain('Un rang vide, c’est 0.');
     const compose: DecomposeExercise = {
       ...generateDecompose(new Rng(1), 1),
       value: 3042,
