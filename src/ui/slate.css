@@ -1423,7 +1423,7 @@
 #naming .actions button {
   flex: 1;
 }
-/* Then, on a new game, what the game is, in three lines. */
+/* Then, on a new game, what the game is and where to go. */
 #welcome {
   width: 760px;
 }
@@ -1437,6 +1437,16 @@
   font-size: 28px;
   line-height: 36px;
   font-weight: 600;
+  color: #2f4a3a;
+}
+#welcome .go {
+  margin-top: 6px;
+  padding: 8px 24px;
+  border-radius: 24px;
+  background: #e6f1dc;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 700;
   color: #2f4a3a;
 }
 #welcome .actions button {
