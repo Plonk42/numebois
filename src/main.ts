@@ -184,6 +184,7 @@ const ready = sceneOnly
         // During a question, the soundscape stays low and plays no calls, the camera holds still.
         const outside = new Set([
           'naming',
+          'welcome',
           'walking',
           'seed',
           'drill-menu',

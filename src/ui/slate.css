@@ -1423,6 +1423,25 @@
 #naming .actions button {
   flex: 1;
 }
+/* Then, on a new game, what the game is, in three lines. */
+#welcome {
+  width: 760px;
+}
+#welcome .lines {
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  color: #2f4a3a;
+}
+#welcome .actions button {
+  flex: 1;
+}
 /* The shop, opened from the reserve: a few big articles, one touch to buy, one to close. */
 #shop {
   width: auto;

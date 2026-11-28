@@ -75,6 +75,7 @@ import { DrillBreak, DrillTree, Garland, TuftButton, DRILL_NAME } from './drill'
 import { FinaleBanner, Frame, NextPainting, type NextChoice } from './finale';
 import { LessonEnd, LessonOffer, LessonPlayer, lessonPlayable, type LessonShown } from './lesson';
 import { Naming } from './naming';
+import { Welcome } from './welcome';
 import { Notebook, NotebookButton } from './notebook';
 import { ParentMenu } from './parent-menu';
 import { Plume, type Mood } from './character';
@@ -144,6 +145,7 @@ interface ChallengeResult {
 
 type Phase =
   | 'naming'
+  | 'welcome'
   | 'walking'
   | 'asking'
   | 'right'
@@ -315,6 +317,8 @@ interface Props {
   shopSeen: boolean;
   /** Plume asks the first name first. */
   askName: boolean;
+  /** A new game: once the first name is asked, Plume says what the game is. */
+  welcome: boolean;
   /** The astuces of the registry (#50), offered by the trail (#51), and the trial ones. */
   lessons: readonly Lesson[];
   trials: readonly Lesson[];
@@ -1398,11 +1402,16 @@ function Game(props: Props) {
         <Naming
           onDone={(given) => {
             setName(given);
+            if (props.welcome) {
+              setPhase('welcome');
+              return;
+            }
             setGreeting(given !== '');
             setPhase('walking');
           }}
         />
       )}
+      {phase === 'welcome' && <Welcome name={name} onDone={() => setPhase('walking')} />}
       {greeting && free && !viewAway && (
         <section id="greeting" aria-live="polite">
           <p class="title">{named('Bonjour !', name)}</p>
@@ -1765,6 +1774,7 @@ export function mountGame(
       name={name}
       shopSeen={saved?.ok ? saved.data.shopSeen : false}
       askName={askName}
+      welcome={askName && saved === null}
       lessons={known}
       trials={trials}
       notebook={saved?.ok ? saved.data.notebook : []}

@@ -53,12 +53,20 @@ test('Plume demande le prénom au premier lancement, gardé et modifiable (#138)
   await expect(field).toBeFocused();
   await test.info().attach('prénom', { body: await page.screenshot(), contentType: 'image/png' });
 
-  // Typed as a child may: spaces, small letter. Plume says hello, the landscape is the child's.
+  // Typed as a child may: spaces, small letter. A new game: Plume says what the game is, once.
   await field.pressSequentially('  zébulon ');
   await naming.getByRole('button', { name: 'C’est moi !' }).click();
   await expect(naming).toHaveCount(0);
-  await expect(page.locator('#greeting')).toHaveText(`Bonjour, ${NAME} !`);
-  expect((await game(page)).phase).toBe('walking');
+  const welcome = page.locator('#welcome');
+  await expect(welcome.locator('.praise')).toHaveText(`Bienvenue, ${NAME} !`);
+  await expect.poll(async () => (await game(page)).phase).toBe('welcome');
+  await expect(page.getByRole('button', { name: 'Chemin du progrès' })).toHaveCount(0);
+  await test
+    .info()
+    .attach('bienvenue', { body: await page.screenshot(), contentType: 'image/png' });
+  await welcome.getByRole('button', { name: 'C’est parti !' }).click();
+  await expect(welcome).toHaveCount(0);
+  await expect.poll(async () => (await game(page)).phase).toBe('walking');
   await expect(page.getByRole('button', { name: 'Chemin du progrès' })).toBeVisible();
   await expect.poll(() => savedName(page)).toBe(NAME);
 
@@ -67,6 +75,7 @@ test('Plume demande le prénom au premier lancement, gardé et modifiable (#138)
   await page.evaluate(() => window.__numebois!.ready);
   await expect(page.locator('#greeting')).toHaveText(`Bonjour, ${NAME} !`);
   await expect(naming).toHaveCount(0);
+  await expect(welcome).toHaveCount(0);
   // Then it goes, the landscape alone.
   await expect(page.locator('#greeting')).toHaveCount(0);
 
@@ -83,9 +92,11 @@ test('Plume demande le prénom au premier lancement, gardé et modifiable (#138)
   await page.evaluate(() => window.__numebois!.ready);
   await expect(naming).toBeVisible();
 
-  // « Plus tard » plays without a name, never blocked; asked again at the next launch.
+  // « Plus tard » plays without a name, never blocked; asked again at the next launch, without
+  // the welcome of a new game.
   await naming.getByRole('button', { name: 'Plus tard' }).click();
   await expect(naming).toHaveCount(0);
+  await expect(welcome).toHaveCount(0);
   expect((await game(page)).phase).toBe('walking');
   await expect(page.locator('#greeting')).toHaveCount(0);
   await page.reload();
