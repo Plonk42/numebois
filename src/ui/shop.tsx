@@ -128,8 +128,8 @@ export function ShopHint() {
   return (
     <section id="shop-hint" aria-live="polite">
       <Plume mood="talk" />
-      <p class="title">Tes feuilles font grandir la forêt !</p>
-      <p class="note">Touche ta réserve pour choisir ce qui pousse.</p>
+      <p class="title">Tu as de quoi enrichir ton paysage !</p>
+      <p class="note">Touche ta réserve pour choisir quoi ajouter.</p>
     </section>
   );
 }

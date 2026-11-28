@@ -308,7 +308,7 @@
   top: 92px;
   left: 170px;
   z-index: 5;
-  width: 400px;
+  width: max-content;
   box-sizing: border-box;
   padding: 12px 24px 14px;
   border-radius: 24px;
@@ -329,6 +329,7 @@
 }
 #shop-hint p {
   margin: 0;
+  white-space: nowrap;
 }
 #shop-hint .title {
   font-size: 26px;
