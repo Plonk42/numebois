@@ -17,17 +17,17 @@ export const THE_PARTS = defineLesson({
   steps: [
     {
       kind: 'explain',
-      text: 'Une fraction mesure une partie d’un tout.\nLa galette est partagée en 9 parts égales.',
+      text: 'Une fraction mesure une partie d’un tout.\nIci, la galette est partagée en 9 parts égales.',
       figure: galette(0),
     },
     {
       kind: 'explain',
-      text: 'Dans 6/9, le dénominateur est en bas.\nIl compte les parts égales\u00a0: 9.',
+      text: 'Dans 6/9, le nombre du bas est le dénominateur.\nIl dit en combien de parts égales on partage\u00a0: 9.',
       figure: galette(6),
     },
     {
       kind: 'explain',
-      text: 'Dans 6/9, le numérateur est en haut.\nIl compte les parts prises\u00a0: 6 coloriées.',
+      text: 'Dans 6/9, le nombre du haut est le numérateur.\nIl compte les parts prises\u00a0: les 6 parts coloriées.',
       figure: galette(6),
     },
     {
@@ -37,7 +37,7 @@ export const THE_PARTS = defineLesson({
     },
     {
       kind: 'manipulate',
-      text: 'À toi : 4 parts égales, colorie-en 3.',
+      text: 'À toi ! La galette a 4 parts égales :\ncolorie-en 3.',
       exercise: readExercise(new Rng(1), 1, 'colour', 3, 4, 'disc'),
     },
     { kind: 'check', count: 2, level: 1 },

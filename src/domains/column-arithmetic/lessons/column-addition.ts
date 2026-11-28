@@ -21,12 +21,12 @@ export const COLUMN_ADDITION = defineLesson({
     },
     {
       kind: 'explain',
-      text: 'Une colonne dépasse 9 ?\nSa retenue monte en haut de la colonne suivante.',
+      text: '256 + 178 = 434.\nQuand une colonne fait 10 ou plus,\nsa retenue monte sur la colonne suivante.',
       demo: addition([256, 178], 1),
     },
     {
       kind: 'guidedExample',
-      text: 'Tu as posé 36 + 29, colonne par colonne.',
+      text: 'Tu as posé et calculé 36 + 29,\ncolonne par colonne.',
       exercise: addition([36, 29], 0),
     },
     { kind: 'check', count: 2, level: 2 },

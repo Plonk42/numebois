@@ -970,6 +970,15 @@
   background: #eef6fd;
   box-shadow: inset 0 0 0 3px var(--minute);
 }
+/* Explained by Plume (an astuce), the table is drawn larger. */
+.bench > .work.wide .conversion th {
+  min-width: 84px;
+  font-size: 26px;
+}
+.bench > .work.wide .conversion td {
+  height: 88px;
+  font-size: 56px;
+}
 .purse {
   max-width: 430px;
   display: flex;
@@ -1090,15 +1099,42 @@
 .dots {
   max-width: 100%;
   max-height: 260px;
+  overflow: visible;
 }
-.dots .row circle {
+.dots circle {
   fill: #7cc46a;
   stroke: #4a8f3a;
   stroke-width: 1.5;
 }
-.dots .row.other circle {
+.dots circle.other {
   fill: #f0a64a;
   stroke: #b8701f;
+}
+.dots text {
+  font-size: 24px;
+  font-weight: 700;
+  fill: #5e4512;
+  dominant-baseline: central;
+}
+.dots .turn .arc {
+  fill: none;
+  stroke: #a08660;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.dots .turn .head {
+  fill: #a08660;
+}
+/* The same dots a quarter turn later: the child sees them turn, each keeping its colour. */
+.dots .turning {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dots-turn 1.4s 0.6s ease-in-out both;
+}
+@keyframes dots-turn {
+  from {
+    transform: rotate(-90deg);
+  }
 }
 /* Division (#175): tokens to share out, and the empty groups under them. */
 .share {

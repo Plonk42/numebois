@@ -197,7 +197,7 @@ export function LessonPlayer({
     >
       {unit.kind === 'explain' ? (
         <>
-          <Work wide={!unit.figure}>
+          <Work wide>
             <Statement text={unit.text} />
             {unit.figure && <FigureView figure={unit.figure} />}
           </Work>

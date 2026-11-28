@@ -12,25 +12,25 @@ export const COLUMN_MULTIPLICATION = defineLesson({
   steps: [
     {
       kind: 'explain',
-      text: 'Pour 47 × 3, je calcule 3 × chaque chiffre.\nOn commence par les unités, à droite.',
+      text: 'Pour 47 × 3, je multiplie chaque chiffre de 47 par 3.\nJe commence par les unités, à droite.',
     },
     {
       kind: 'explain',
-      text: '47 × 3 = 141.\nÀ la fin, j’ajoute le sac et j’écris 14 en entier.',
+      text: '47 × 3 = 141.\nÀ la dernière colonne, j’ajoute la retenue du sac,\npuis j’écris 14 en entier.',
       demo: multiplication(47, 3, 0),
     },
     {
       kind: 'explain',
-      text: 'Avec 3 chiffres, c’est pareil :\nle sac garde chaque retenue jusqu’à la dernière colonne.',
+      text: '258 × 4 = 1\u202f032.\nChaque retenue attend dans le sac,\npuis s’ajoute au produit de la colonne suivante.',
       demo: multiplication(258, 4, 1),
     },
     {
       kind: 'explain',
-      text: 'Besoin d’un résultat de la table ?\nAppuie sur « Voir la table », puis reviens à l’opération.',
+      text: 'Tu as oublié un résultat de la table ?\nAppuie sur « Voir la table »,\npuis reviens à l’opération.',
     },
     {
       kind: 'guidedExample',
-      text: 'Tu as posé 26 × 4, colonne par colonne.',
+      text: 'Tu as posé et calculé 26 × 4,\ncolonne par colonne.',
       exercise: multiplication(26, 4, 0),
     },
     { kind: 'check', count: 2, level: 2 },

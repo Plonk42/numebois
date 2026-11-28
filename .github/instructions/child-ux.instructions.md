@@ -7,7 +7,7 @@ applyTo: "src/ui/**, src/scene/**, src/domains/**/lessons/**, src/domains/**/pro
 
 ## Textes
 
-- Phrases courtes : 12 mots au maximum par phrase, deux phrases et une ligne de calcul au maximum par bulle (3 lignes, 120 caractères), énoncés de problème de 25 mots au maximum (vérifié par les tests de contenu, `exerciseErrors`).
+- Phrases courtes : 12 mots au maximum par phrase, deux phrases et une ligne de calcul au maximum par bulle (3 lignes, 120 caractères), énoncés de problème de 25 mots au maximum (vérifié par les tests de contenu, `exerciseErrors`). Courtes, mais complètes : jamais des notes abrégées (« 14h10 → 15h10 : 1 h », propriétaire).
 - Consigne : une phrase sur une ligne ; trop longue, deux lignes avec une coupure logique, une phrase par ligne (« Pose 12 + 23 + 34\nPuis calcule colonne par colonne. »), plutôt qu'un retour à la ligne au hasard.
 - L'enfant a un très bon vocabulaire (propriétaire) : des mots justes et précis, sans jargon, ni scolaires ou d'adulte (« travailler », « recommandé »), ni enfantins (pas de mots de tout-petit, de diminutifs ni de ton bébé). Tutoiement. Chiffres en chiffres (« 24 glands »), sans abréviation inhabituelle.
 - Le jeu a plusieurs décors (clairière, verger…) : dans les textes du jeu, parler du « paysage », pas de la « forêt » (demande du propriétaire).

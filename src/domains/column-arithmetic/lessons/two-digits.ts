@@ -14,20 +14,20 @@ export const TWO_DIGITS = defineLesson({
   steps: [
     {
       kind: 'explain',
-      text: 'Pour 32 × 14, deux lignes :\nd’abord × 4 unités, puis × 1 dizaine.\nPuis on les additionne.',
+      text: '14, c’est 4 + 10.\nPour 32 × 14, je fais deux lignes : 32 × 4, puis 32 × 10.\nEnsuite, j’additionne les deux lignes.',
     },
     {
       kind: 'explain',
-      text: 'La 2e ligne multiplie par les dizaines :\nelle commence par un 0 dans les unités.',
+      text: 'Pour 32 × 10, j’écris d’abord un 0 dans les unités.\nPuis j’écris 32 × 1 à partir des dizaines.',
     },
     {
       kind: 'explain',
-      text: '32 × 14 = 448.\n128 + 320 = 448.',
+      text: '32 × 4 = 128 et 32 × 10 = 320.\n128 + 320 = 448, donc 32 × 14 = 448.',
       demo: multiplication(32, 14, 6),
     },
     {
       kind: 'guidedExample',
-      text: 'Tu as posé 23 × 13, ligne par ligne.',
+      text: 'Tu as posé et calculé 23 × 13,\nligne par ligne.',
       exercise: multiplication(23, 13, 6),
     },
     { kind: 'check', count: 2, level: 7 },

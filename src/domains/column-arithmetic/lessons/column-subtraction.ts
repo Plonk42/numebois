@@ -13,7 +13,7 @@ export const COLUMN_SUBTRACTION = defineLesson({
   steps: [
     {
       kind: 'explain',
-      text: 'Le grand nombre en haut, le petit en bas :\nles unités sous les unités.',
+      text: 'Le plus grand nombre en haut, le plus petit en bas.\nLes unités sous les unités, les dizaines sous les dizaines.',
     },
     {
       kind: 'explain',
@@ -22,16 +22,16 @@ export const COLUMN_SUBTRACTION = defineLesson({
     },
     {
       kind: 'explain',
-      text: 'En haut, le chiffre est trop petit ?\nJ’ajoute 10 en haut,\net je retiens 1 en bas.',
+      text: 'Quand le chiffre du haut est trop petit,\nj’ajoute 10 au chiffre du haut,\net 1 en bas de la colonne suivante.',
     },
     {
       kind: 'explain',
-      text: '523 − 178 = 345.\nLa retenue s’ajoute au chiffre du bas.',
+      text: '523 − 178 = 345.\nChaque retenue s’ajoute au chiffre du bas,\navant de soustraire.',
       demo: subtraction(523, 178, 1),
     },
     {
       kind: 'guidedExample',
-      text: 'Tu as posé 463 − 128, colonne par colonne.',
+      text: 'Tu as posé et calculé 463 − 128,\ncolonne par colonne.',
       exercise: subtraction(463, 128, 1),
     },
     { kind: 'check', count: 2, level: 2 },

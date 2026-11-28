@@ -2,6 +2,8 @@ import { defineLesson } from '../../../core/registry';
 import { DURATIONS, durationExercise, timelineOf } from '../durations';
 
 const at = (hours: number, minutes: number) => 60 * hours + minutes;
+/** The timeline of the example, each jump with its duration over it. */
+const MEASURED = { ...timelineOf(at(14, 10), at(15, 30), 'duration'), lengths: true } as const;
 
 /** A duration on the timeline: a jump of an hour, then the minutes (#60, #166). */
 export const BY_JUMPS = defineLesson({
@@ -11,22 +13,22 @@ export const BY_JUMPS = defineLesson({
   steps: [
     {
       kind: 'explain',
-      text: 'De 14h10 à 15h30 ?\nUn bond d’une heure, puis les minutes.',
+      text: 'Combien de temps de 14h10 à 15h30 ?\nJe fais un bond d’une heure, puis je compte les minutes.',
       figure: timelineOf(at(14, 10), at(15, 30), 'duration'),
     },
     {
       kind: 'explain',
-      text: '14h10 → 15h10 : 1 h.\n15h10 → 15h30 : 20 min.',
-      figure: timelineOf(at(14, 10), at(15, 30), 'duration'),
+      text: 'De 14h10 à 15h10, le bond dure 1\u00a0heure.\nDe 15h10 à 15h30, il reste 20\u00a0minutes.',
+      figure: MEASURED,
     },
     {
       kind: 'explain',
-      text: 'En tout : 1 h et 20 min.',
-      figure: timelineOf(at(14, 10), at(15, 30), 'duration'),
+      text: 'En tout, 1\u00a0heure et 20\u00a0minutes.\nOn l’écrit 1\u00a0h 20\u00a0min.',
+      figure: MEASURED,
     },
     {
       kind: 'guidedExample',
-      text: 'Un bond d’une heure jusqu’à 10h40,\npuis compte les minutes.',
+      text: 'Fais un bond d’une heure : 10h40.\nPuis compte les minutes jusqu’à 11h05.',
       exercise: durationExercise(at(9, 40), at(11, 5), 3),
     },
     { kind: 'check', count: 2, level: 3 },

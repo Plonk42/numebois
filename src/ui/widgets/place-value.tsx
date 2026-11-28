@@ -98,29 +98,109 @@ export function BlocksFigure({
   );
 }
 
-const DOT_GAP = 44;
+const DOT_GAP = 52;
+/** Right of a row, its running count. */
+const COUNT_ROOM = 48;
+/** Between a grid and the same grid turned: the arrow of the turn. */
+const TURN_ROOM = 120;
 
-/** `rows × columns` as rows of dots, one colour a row out of two to count them by rows. */
-export function DotsFigure({ rows, columns }: { rows: number; columns: number }) {
+interface DotGridProps {
+  x: number;
+  y: number;
+  rows: number;
+  columns: number;
+  counts: boolean;
+  /** Whether the dot of this row and column has the second colour. */
+  other(row: number, column: number): boolean;
+  /** The grid turns a quarter turn as it comes. */
+  turning?: boolean;
+}
+
+function DotGrid({ x, y, rows, columns, counts, other, turning = false }: DotGridProps) {
   return (
-    <svg
-      class="dots"
-      viewBox={`0 0 ${columns * DOT_GAP} ${rows * DOT_GAP}`}
-      style={{ width: `${columns * DOT_GAP}px` }}
-      aria-label={`${rows} rangées de ${columns} points`}
-    >
-      {Array.from({ length: rows }, (_, row) => (
-        <g key={row} class={row % 2 === 0 ? 'row' : 'row other'}>
-          {Array.from({ length: columns }, (_, column) => (
+    <g transform={`translate(${x} ${y})`}>
+      <g class={turning ? 'turning' : undefined}>
+        {Array.from({ length: rows * columns }, (_, i) => {
+          const row = Math.floor(i / columns);
+          const column = i % columns;
+          return (
             <circle
-              key={column}
+              key={i}
+              class={other(row, column) ? 'other' : undefined}
               cx={(column + 0.5) * DOT_GAP}
               cy={(row + 0.5) * DOT_GAP}
               r={DOT_GAP * 0.32}
             />
-          ))}
-        </g>
-      ))}
+          );
+        })}
+      </g>
+      {counts &&
+        Array.from({ length: rows }, (_, row) => (
+          <text key={row} x={columns * DOT_GAP + 10} y={(row + 0.5) * DOT_GAP}>
+            {(row + 1) * columns}
+          </text>
+        ))}
+    </g>
+  );
+}
+
+/**
+ * `rows × columns` as rows of dots, one colour a row out of two to count them by rows, with
+ * `counts` the running count after each row. With `turned`, the same dots a quarter turn later
+ * beside them, each keeping its colour: the rows become columns, `columns` rows of `rows`.
+ */
+export function DotsFigure({
+  rows,
+  columns,
+  counts = false,
+  turned = false,
+}: {
+  rows: number;
+  columns: number;
+  counts?: boolean;
+  turned?: boolean;
+}) {
+  const widthOf = (n: number) => n * DOT_GAP + (counts ? COUNT_ROOM : 0);
+  const height = (turned ? Math.max(rows, columns) : rows) * DOT_GAP;
+  const turnedX = widthOf(columns) + TURN_ROOM;
+  const width = turned ? turnedX + widthOf(rows) : widthOf(columns);
+  const label = `${rows} rangées de ${columns} points`;
+  return (
+    <svg
+      class="dots"
+      viewBox={`0 0 ${width} ${height}`}
+      style={{ width: `${width}px` }}
+      aria-label={turned ? `${label}, puis ${columns} rangées de ${rows}` : label}
+    >
+      <DotGrid
+        x={0}
+        y={(height - rows * DOT_GAP) / 2}
+        rows={rows}
+        columns={columns}
+        counts={counts}
+        other={(row) => row % 2 === 1}
+      />
+      {turned && (
+        <>
+          <g
+            class="turn"
+            transform={`translate(${widthOf(columns) + TURN_ROOM / 2} ${height / 2})`}
+          >
+            <path class="arc" d="M-22.5 13A26 26 0 1 1 13 22.5" />
+            <path class="head" d="M7 12.1L19 32.9L0.9 26Z" />
+          </g>
+          {/* The first row becomes the last column. */}
+          <DotGrid
+            x={turnedX}
+            y={(height - columns * DOT_GAP) / 2}
+            rows={columns}
+            columns={rows}
+            counts={counts}
+            other={(_, column) => (rows - 1 - column) % 2 === 1}
+            turning
+          />
+        </>
+      )}
     </svg>
   );
 }

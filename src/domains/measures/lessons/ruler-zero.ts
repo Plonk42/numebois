@@ -16,16 +16,16 @@ export const RULER_ZERO = defineLesson({
     },
     {
       kind: 'manipulate',
-      text: 'Glisse la règle : son 0 sur le point de gauche.',
+      text: 'Glisse la règle pour mettre son 0\nsur le point de gauche.',
       exercise: measureExercise(flat(30, 60), [60], 'cm', 0),
     },
     {
       kind: 'explain',
-      text: 'Entre deux nombres, 10 petits traits.\nChaque petit trait, c’est 1 mm.',
+      text: 'Entre deux nombres, il y a 10 petits traits.\nD’un petit trait au suivant, il y a 1 mm.\nDonc 1 cm = 10 mm.',
     },
     {
       kind: 'guidedExample',
-      text: 'Le 0 sur un bout, puis compte les petits traits.',
+      text: 'Pose le 0 sur un bout du segment.\nLis les cm, puis compte les petits traits.',
       exercise: measureExercise(flat(24, 45), [45], 'mm', 1),
     },
     { kind: 'check', count: 2, level: 0 },

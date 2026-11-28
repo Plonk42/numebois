@@ -12,7 +12,7 @@ export const MASSES_VOLUMES = defineLesson({
   steps: [
     {
       kind: 'explain',
-      text: 'Un paquet de farine pèse 1 kg.\n1 kg = 1 000 g.',
+      text: 'Un paquet de farine pèse 1 kg.\nLa balance montre 1\u202f000 g.\nDonc 1 kg = 1\u202f000 g.',
       figure: {
         kind: 'gauge',
         instrument: 'scale',
@@ -25,7 +25,7 @@ export const MASSES_VOLUMES = defineLesson({
     },
     {
       kind: 'explain',
-      text: 'Un verre contient environ 20 cL.\n1 L = 100 cL.',
+      text: 'Un verre d’eau contient environ 20 cL,\ncomme ce verre doseur.\n1 L = 100 cL : de quoi remplir 5 verres.',
       figure: {
         kind: 'gauge',
         instrument: 'jug',
@@ -38,16 +38,16 @@ export const MASSES_VOLUMES = defineLesson({
     },
     {
       kind: 'explain',
-      text: '1 L = 10 dL, et 1 dL = 10 cL.',
+      text: 'Entre les deux, il y a le décilitre :\n1 L = 10 dL, et 1 dL = 10 cL.',
     },
     {
       kind: 'explain',
-      text: '1 kg = 1 000 g.',
+      text: 'Comme le paquet de farine :\n1 kg = 1\u202f000 g.',
       demo: unitRelation(KILOGRAM, false, 0),
     },
     {
       kind: 'guidedExample',
-      text: 'Pense au verre doseur.',
+      text: 'Souviens-toi : 5 verres de 20 cL font 1 L.',
       exercise: unitRelation(LITRE, false, 0),
     },
     { kind: 'check', count: 2, level: 0 },

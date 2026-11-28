@@ -15,27 +15,27 @@ export const CONVERSION_TABLE = defineLesson({
   steps: [
     {
       kind: 'explain',
-      text: 'Chaque unité a sa colonne.\nVers la droite, × 10 ; vers la gauche, ÷ 10.',
+      text: 'Chaque unité a sa colonne, la plus grande à gauche.\nUne unité vaut 10 fois celle de sa droite :\n1 m = 10 dm.',
       figure: { kind: 'conversion', units, digits: units.map(() => null), marks: [] },
     },
     {
       kind: 'explain',
-      text: '3 m en cm : le 3 dans la colonne des m.\nUn 0 par colonne jusqu’aux cm : 300 cm.',
+      text: '3 m en cm ? J’écris 3 dans la colonne des m.\nPuis un 0 dans chaque colonne jusqu’aux cm : 300 cm.',
       figure: { kind: 'conversion', units, digits: [3, 0, 0, null], marks: [2] },
     },
     {
       kind: 'explain',
-      text: '230 cm en dm : le 0 des unités dans les cm.\nLis jusqu’aux dm : 23 dm.',
+      text: '230 cm en dm ? J’écris 230, son 0 dans les cm.\nJe lis jusqu’à la colonne des dm : 23 dm.',
       figure: { kind: 'conversion', units, digits: [2, 3, 0, null], marks: [1] },
     },
     {
       kind: 'explain',
-      text: '3 m 25 cm = 325 cm.',
+      text: 'Je lis 325 jusqu’à la colonne des cm.\nDonc 3 m 25 cm = 325 cm.',
       demo: convertExercise(METRES, 3, 25, 'total', 1),
     },
     {
       kind: 'guidedExample',
-      text: 'Lis les chiffres jusqu’à la colonne des cm.',
+      text: 'Lis tous les chiffres\njusqu’à la colonne des cm.',
       exercise: convertExercise(METRES, 2, 40, 'total', 1),
     },
     { kind: 'check', count: 2, level: 1 },

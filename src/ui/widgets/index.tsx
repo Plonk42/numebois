@@ -56,12 +56,14 @@ const FIGURES: Figures = {
     <BlocksFigure hundreds={hundreds} tens={tens} units={units} />
   ),
   'place-value': ({ figure }) => <PlaceValueFigure digits={figure.digits} />,
-  dots: ({ figure }) => <DotsFigure rows={figure.rows} columns={figure.columns} />,
+  dots: ({ figure: { rows, columns, counts, turned } }) => (
+    <DotsFigure rows={rows} columns={columns} counts={counts} turned={turned} />
+  ),
   clock: ({ figure: { hours, minutes, seconds } }) => (
     <ClockFigure hours={hours} minutes={minutes} seconds={seconds} />
   ),
-  timeline: ({ figure: { start, end, stops, asked } }) => (
-    <TimelineFigure start={start} end={end} stops={stops} asked={asked} />
+  timeline: ({ figure: { start, end, stops, asked, lengths } }) => (
+    <TimelineFigure start={start} end={end} stops={stops} asked={asked} lengths={lengths} />
   ),
   calendar: ({ figure: { year, month, mark } }) => (
     <CalendarFigure year={year} month={month} mark={mark} />

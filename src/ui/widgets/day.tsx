@@ -30,32 +30,45 @@ function positions(marks: readonly number[]): number[] {
 /**
  * The timeline (frise) of a duration (#56, #166): the start and the end under the line, a jump
  * over it to each stop between them, without its length: the child counts each jump. When the
- * end is asked, a single jump with its duration, and a « ? » at its end.
+ * end is asked, a single jump with its duration, and a « ? » at its end. With `lengths`, each
+ * jump has its duration over it.
  */
 export function TimelineFigure({
   start,
   end,
   stops,
   asked,
+  lengths = false,
 }: {
   start: number;
   end: number;
   stops: readonly number[];
   asked: 'duration' | 'end';
+  lengths?: boolean;
 }) {
   const marks = [start, ...stops, end];
   const at = positions(marks);
   const x = (t: number) => at[marks.indexOf(t)];
-  const jump = (a: number, b: number) => {
-    const height = Math.min(64, 18 + (x(b) - x(a)) / 4);
-    return `M${x(a)} ${AXIS_Y - 6} Q${(x(a) + x(b)) / 2} ${AXIS_Y - 6 - 2 * height} ${x(b)} ${AXIS_Y - 6}`;
-  };
+  const heightOf = (a: number, b: number) => Math.min(64, 18 + (x(b) - x(a)) / 4);
+  const jump = (a: number, b: number) =>
+    `M${x(a)} ${AXIS_Y - 6} Q${(x(a) + x(b)) / 2} ${AXIS_Y - 6 - 2 * heightOf(a, b)} ${x(b)} ${AXIS_Y - 6}`;
   return (
     <svg class="timeline" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Frise">
       <line class="axis" x1={PAD - 24} x2={WIDTH - PAD + 24} y1={AXIS_Y} y2={AXIS_Y} />
       {marks.slice(1).map((b, i) => (
         <path key={b} class="jump" d={jump(marks[i], b)} />
       ))}
+      {lengths &&
+        marks.slice(1).map((b, i) => (
+          <text
+            key={b}
+            class="length"
+            x={(x(marks[i]) + x(b)) / 2}
+            y={AXIS_Y - 16 - heightOf(marks[i], b)}
+          >
+            {durationText(b - marks[i])}
+          </text>
+        ))}
       {asked === 'end' && (
         <text class="length" x={(x(start) + x(end)) / 2} y={AXIS_Y - 80}>
           {durationText(end - start)}

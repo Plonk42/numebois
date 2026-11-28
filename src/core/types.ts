@@ -120,14 +120,17 @@ export type Figure =
   | { kind: 'blocks'; hundreds: number; tens: number; units: number }
   /** A place-value table, one column per rank down to the units, a digit in each. */
   | { kind: 'place-value'; digits: readonly number[] }
-  /** `rows × columns` as a grid of dots: `rows` rows of `columns` dots. */
-  | { kind: 'dots'; rows: number; columns: number }
+  /**
+   * `rows × columns` as a grid of dots: `rows` rows of `columns` dots, the running count at the
+   * end of each row with `counts`; with `turned`, the same dots a quarter turn later beside it.
+   */
+  | { kind: 'dots'; rows: number; columns: number; counts?: boolean; turned?: boolean }
   /** A clock to read, `hours` from 0 to 23; the second hand when `seconds` is given. */
   | { kind: 'clock'; hours: number; minutes: number; seconds?: number }
   /**
    * A timeline of the day (frise), `start` and `end` in minutes since midnight, a jump drawn
    * between each two of `start`, `stops` and `end`; when the end is `asked`, a single jump with
-   * its duration.
+   * its duration. With `lengths` (an astuce), each jump has its duration over it.
    */
   | {
       kind: 'timeline';
@@ -135,6 +138,7 @@ export type Figure =
       end: number;
       stops: readonly number[];
       asked: 'duration' | 'end';
+      lengths?: boolean;
     }
   /** A month of the calendar, `month` from 0 (January), the weeks from Monday; `mark` circles a day. */
   | { kind: 'calendar'; year: number; month: number; mark?: number }
