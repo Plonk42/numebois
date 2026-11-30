@@ -9,6 +9,7 @@ export const NINE_ELEVEN = 'mental-math.nine-eleven';
 export const COMPLEMENTS = 'mental-math.complements';
 export const DOUBLES_HALVES = 'mental-math.doubles-halves';
 export const TIMES_TEN = 'mental-math.times-10-100';
+export const TIMES_FOUR_EIGHT = 'mental-math.times-4-8';
 
 const CALCULATE = 'Calcule de tête.';
 /** Keeps an operation on one line. */
@@ -317,6 +318,58 @@ export function generateTimesTen(rng: Rng, level: number): TimesTenExercise {
     instruction: CALCULATE,
     statement: `${left}${SPACE}×${SPACE}${right}`,
     input: { kind: 'keypad', maxDigits: 4, inline: true },
+    answer: String(value * factor),
+    value,
+    factor,
+    factorFirst,
+  };
+}
+
+/** `value × factor` (or `factor × value`), worked out by doubling twice or three times. */
+export interface DoublingExercise extends Exercise {
+  value: number;
+  factor: 4 | 8;
+  factorFirst: boolean;
+}
+
+/**
+ * Levels of « multiplier par 4 et par 8 en doublant » (#180), never a round number:
+ * 0. 13 × 4 from 11 to 25, the first double written beside it: 13, 26, ?;
+ * 1. 37 × 4 from 11 to 49, alone;
+ * 2. 13 × 8 from 11 to 25, two doubles written: 13, 26, 52, ?;
+ * 3. 27 × 8 from 11 to 49, alone;
+ * 4. 4 × 76 or 8 × 27, both orders, up to 99 by 4 and up to 60 by 8.
+ */
+export const TIMES_FOUR_EIGHT_LEVELS = 5;
+
+export function generateDoubling(rng: Rng, level: number): DoublingExercise {
+  if (level < 0 || level >= TIMES_FOUR_EIGHT_LEVELS) throw levelError(level);
+  const factor = level === 4 ? rng.pick([4, 8] as const) : level < 2 ? 4 : 8;
+  const high = level === 4 ? (factor === 4 ? 99 : 60) : level % 2 === 0 ? 25 : 49;
+  let value = rng.int(11, high);
+  while (value % 10 === 0) value = rng.int(11, high);
+  const factorFirst = level === 4 && rng.chance(0.5);
+  return doubling(value, factor, factorFirst, level === 0 || level === 2, level);
+}
+
+/** With `shown`, the doubles but the last one written beside it. */
+export function doubling(
+  value: number,
+  factor: 4 | 8,
+  factorFirst: boolean,
+  shown: boolean,
+  level: number,
+): DoublingExercise {
+  const [left, right] = factorFirst ? [factor, value] : [value, factor];
+  const values: (number | null)[] =
+    factor === 4 ? [value, 2 * value] : [value, 2 * value, 4 * value];
+  return {
+    skill: TIMES_FOUR_EIGHT,
+    level,
+    instruction: 'Calcule en doublant.',
+    statement: `${left}${SPACE}×${SPACE}${right}`,
+    ...(shown && { figure: { kind: 'doubling' as const, values: [...values, null] } }),
+    input: { kind: 'keypad', maxDigits: 3, inline: true },
     answer: String(value * factor),
     value,
     factor,

@@ -170,7 +170,9 @@ export type Figure =
   /** Wholes shared in equal parts (#61), side by side, or one under the other for strips. */
   | { kind: 'fraction'; wholes: readonly Whole[] }
   /** Things to share out (#175): `items` in rows of 10, and `groups` empty groups to fill (0: none). */
-  | { kind: 'share'; items: number; groups: number };
+  | { kind: 'share'; items: number; groups: number }
+  /** A number doubled again and again (#180), from `values[0]`; `null` for a double to find. */
+  | { kind: 'doubling'; values: readonly (number | null)[] };
 
 export interface Exercise {
   skill: SkillId;

@@ -1141,6 +1141,43 @@
   max-width: 100%;
   max-height: 260px;
 }
+/* Doubling (#180): a box per double, a jump « double » between two; the one to find dashed, like the answer box. */
+.bench > .work:has(.doubling) {
+  align-content: center;
+  gap: 48px;
+}
+.doubling {
+  width: 100%;
+}
+.doubling .box rect {
+  fill: #e6f6da;
+  stroke: #8fcf6b;
+  stroke-width: 4;
+}
+.doubling .box.asked rect {
+  fill: #fffdf7;
+  stroke: #c9b48f;
+  stroke-dasharray: 12 8;
+}
+.doubling .box text {
+  font-size: 38px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #2f4a3a;
+}
+.doubling .jump path {
+  fill: none;
+  stroke: #4a7fc1;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.doubling .jump text {
+  font-size: 22px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #3c7fae;
+}
 .share .item {
   fill: #f0a64a;
   stroke: #b8701f;

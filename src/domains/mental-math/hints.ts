@@ -5,6 +5,7 @@ import { complementLures } from './lures';
 import type {
   ComplementExercise,
   DoubleHalfExercise,
+  DoublingExercise,
   OperationExercise,
   Operator,
   TimesTenExercise,
@@ -48,6 +49,16 @@ const tenForgotten = (a: number, b: number) =>
 
 /** The mistake named, then the method: the hint after a recognised wrong answer (#168). */
 const named = (mistake: string, method: string) => `${mistake}\n${method}`;
+
+/** The last digits right, the tens or the hundreds miscounted. */
+function digitsSlip(answer: number, result: number): string | null {
+  if (answer % 100 === result % 100) {
+    return named('Les dizaines et les unités sont bonnes.', 'Recompte les centaines.');
+  }
+  if (answer % 10 === result % 10)
+    return named('Les unités sont bonnes.', 'Recompte les dizaines.');
+  return null;
+}
 
 /** 1: one off, or the ten forgotten, else the method; 2: the sum worked out. */
 export function sumHint(exercise: OperationExercise, attempt: 1 | 2, tried?: Tried): string {
@@ -173,12 +184,7 @@ export function nineElevenHint(
     if (answer === apply(a, op, wrongWay)) {
       return named(`Ça, c’est ${formatNumber(a)} ${op} ${wrongWay}.`, method);
     }
-    if (answer % 100 === result % 100) {
-      return named('Les dizaines et les unités sont bonnes.', 'Recompte les centaines.');
-    }
-    if (answer % 10 === result % 10)
-      return named('Les unités sont bonnes.', 'Recompte les dizaines.');
-    return method;
+    return digitsSlip(answer, result) ?? method;
   }
   const fix = gap < 0 ? op : OPPOSITE[op];
   const middle = apply(a, op, round);
@@ -320,4 +326,50 @@ export function timesTenHint(exercise: TimesTenExercise, attempt: 1 | 2, tried?:
   }
   const product = factorFirst ? `${factor} × ${value}` : `${value} × ${factor}`;
   return `${product} = ${formatNumber(value * factor)} : ${value} ${many}.`;
+}
+
+const DOUBLINGS: Record<4 | 8, string> = { 4: 'deux fois', 8: 'trois fois' };
+
+/** Doubling twice or three times; with the doubles written, the one left to find. */
+function doublingMethod({ factor, figure }: DoublingExercise): string {
+  const method = `Multiplier par ${factor}, c’est doubler ${DOUBLINGS[factor]}.`;
+  if (figure?.kind !== 'doubling') return method;
+  return `${method}\nIl reste le double de ${figure.values.at(-2)}.`;
+}
+
+/** One double too few or too many, a sum, or the tens of a double miscounted. */
+function doublingSlip(exercise: DoublingExercise, answer: number): string | null {
+  const { value, factor, factorFirst } = exercise;
+  const times = (k: number) => (factorFirst ? `${k} × ${value}` : `${value} × ${k}`);
+  if (answer === 2 * value) {
+    return `Ça, c’est le double de ${value}.\nDouble encore ${factor === 4 ? 'une fois' : 'deux fois'}.`;
+  }
+  if (factor === 8 && answer === 4 * value) {
+    return `Ça, c’est ${times(4)} : deux doubles.\nDouble encore une fois.`;
+  }
+  if (factor === 4 && answer === 8 * value) {
+    return `Ça, c’est ${times(8)} : trois doubles.\nDouble seulement deux fois.`;
+  }
+  if (answer === value + factor) {
+    const sum = factorFirst ? `${factor} + ${value}` : `${value} + ${factor}`;
+    return named(
+      `${sum} = ${answer} : c’est une addition.`,
+      doublingMethod(exercise).split('\n')[0],
+    );
+  }
+  return digitsSlip(answer, value * factor);
+}
+
+/** 1: the mistake when recognised, else the doubling; 2: each double worked out. */
+export function doublingHint(exercise: DoublingExercise, attempt: 1 | 2, tried?: Tried): string {
+  const { value, factor, factorFirst } = exercise;
+  const result = value * factor;
+  if (attempt === 1) {
+    const answer = triedNumber(tried);
+    const slip = answer === null || answer === result ? null : doublingSlip(exercise, answer);
+    return slip ?? doublingMethod(exercise);
+  }
+  const doubles = factor === 4 ? [2 * value, result] : [2 * value, 4 * value, result];
+  const product = factorFirst ? `${factor} × ${value}` : `${value} × ${factor}`;
+  return `${value} doublé : ${doubles.join(', puis ')}.\nDonc ${product} = ${result}.`;
 }

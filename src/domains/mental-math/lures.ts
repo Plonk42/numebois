@@ -1,6 +1,7 @@
 import type {
   ComplementExercise,
   DoubleHalfExercise,
+  DoublingExercise,
   OperationExercise,
   TimesTenExercise,
 } from './generators';
@@ -47,4 +48,10 @@ export function doubleHalfLures({ kind, value }: DoubleHalfExercise): number[] {
 /** One zero too many or too few, or the factor added. */
 export function timesTenLures({ value, factor }: TimesTenExercise): number[] {
   return [value * (factor === 10 ? 100 : 10), value * factor * 10, value + factor];
+}
+
+/** One double too few or too many, the factor added, or a carry forgotten in a double. */
+export function doublingLures({ value, factor }: DoublingExercise): number[] {
+  const other = factor === 4 ? 8 * value : 4 * value;
+  return [2 * value, other, value + factor, value * factor - 10];
 }

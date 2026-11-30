@@ -1,6 +1,7 @@
 import { defineSkill } from '../../core/registry';
 import { validateNumber } from '../../core/validate';
 import { WRITE_DIGITS } from '../numbers/generators';
+import { PRODUCTS } from '../times-tables/generators';
 import { complementFacts, doubleHalfFacts, sumFacts } from './facts';
 import {
   ADD,
@@ -17,15 +18,19 @@ import {
   SUMS_LEVELS,
   TIMES_TEN,
   TIMES_TEN_LEVELS,
+  TIMES_FOUR_EIGHT,
+  TIMES_FOUR_EIGHT_LEVELS,
   generateAdd,
   generateComplement,
   generateDoubleHalf,
+  generateDoubling,
   generateNineEleven,
   generateSubtract,
   generateSum,
   generateTimesTen,
   type ComplementExercise,
   type DoubleHalfExercise,
+  type DoublingExercise,
   type OperationExercise,
   type TimesTenExercise,
 } from './generators';
@@ -33,6 +38,7 @@ import {
   addSubtractHint,
   complementHint,
   doubleHalfHint,
+  doublingHint,
   nineElevenHint,
   sumHint,
   timesTenHint,
@@ -41,6 +47,7 @@ import {
   addSubtractLures,
   complementLures,
   doubleHalfLures,
+  doublingLures,
   nineElevenLures,
   sumLures,
   timesTenLures,
@@ -130,5 +137,18 @@ export const timesTen = defineSkill<TimesTenExercise>({
   validate: validateNumber,
   hint: timesTenHint,
   lures: timesTenLures,
+  challenge: true,
+});
+
+export const timesFourEight = defineSkill<DoublingExercise>({
+  id: TIMES_FOUR_EIGHT,
+  name: 'Multiplier par 4 et par 8 en doublant',
+  prerequisites: [DOUBLES_HALVES, PRODUCTS],
+  levels: TIMES_FOUR_EIGHT_LEVELS,
+  questionSeconds: [12, 15, 15, 20, 20],
+  generate: generateDoubling,
+  validate: validateNumber,
+  hint: doublingHint,
+  lures: doublingLures,
   challenge: true,
 });

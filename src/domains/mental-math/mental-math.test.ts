@@ -16,15 +16,19 @@ import {
   SUMS_LEVELS,
   TIMES_TEN,
   TIMES_TEN_LEVELS,
+  TIMES_FOUR_EIGHT,
+  TIMES_FOUR_EIGHT_LEVELS,
   generateAdd,
   generateComplement,
   generateDoubleHalf,
+  generateDoubling,
   generateNineEleven,
   generateSubtract,
   generateSum,
   generateTimesTen,
   type ComplementExercise,
   type DoubleHalfExercise,
+  type DoublingExercise,
   type OperationExercise,
   type TimesTenExercise,
 } from './generators';
@@ -32,6 +36,7 @@ import {
   addSubtractHint,
   complementHint,
   doubleHalfHint,
+  doublingHint,
   nineElevenHint,
   sumHint,
   timesTenHint,
@@ -175,6 +180,84 @@ describe('multiplier par 10 et par 100 : les cas mélangés', () => {
       seen.add(`${exercise.factor}:${exercise.factorFirst}`);
     }
     expect([...seen].sort()).toEqual([...cases].sort());
+  });
+});
+
+const doublesShown = (exercise: DoublingExercise) =>
+  exercise.figure?.kind === 'doubling' ? exercise.figure.values : null;
+const doublingRules: ((e: DoublingExercise) => boolean)[] = [
+  (e) =>
+    e.factor === 4 &&
+    e.value <= 25 &&
+    !e.factorFirst &&
+    doublesShown(e)?.join() === `${e.value},${2 * e.value},`,
+  (e) => e.factor === 4 && e.value <= 49 && !e.factorFirst && !e.figure,
+  (e) =>
+    e.factor === 8 &&
+    e.value <= 25 &&
+    !e.factorFirst &&
+    doublesShown(e)?.join() === `${e.value},${2 * e.value},${4 * e.value},`,
+  (e) => e.factor === 8 && e.value <= 49 && !e.factorFirst && !e.figure,
+  (e) => e.value <= (e.factor === 4 ? 99 : 60) && !e.figure,
+];
+const doublingStatement = ({ value, factor, factorFirst }: DoublingExercise) =>
+  (factorFirst ? [factor, '×', value] : [value, '×', factor]).join('\u00a0');
+
+checkLevels<DoublingExercise>(
+  'multiplier par 4 et par 8 en doublant',
+  generateDoubling,
+  TIMES_FOUR_EIGHT_LEVELS,
+  doublingRules.map(
+    (rule) => (e) =>
+      rule(e) &&
+      e.value >= 11 &&
+      e.value % 10 !== 0 &&
+      Number(e.answer) === e.value * e.factor &&
+      e.statement === doublingStatement(e),
+  ),
+);
+
+describe('multiplier par 4 et par 8 en doublant : les cas mélangés (#180)', () => {
+  it('level 4 mixes both factors in both orders', () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 1000; seed++) {
+      const { factor, factorFirst } = generateDoubling(new Rng(seed), 4);
+      seen.add(`${factor}:${factorFirst}`);
+    }
+    expect([...seen].sort()).toEqual(['4:false', '4:true', '8:false', '8:true']);
+  });
+
+  const exercise = (value: number, factor: 4 | 8, level: number) =>
+    ({ ...generateDoubling(new Rng(1), level), value, factor }) as DoublingExercise;
+  const tried = (answer: number) => ({ answer: String(answer) });
+
+  it('hints: the doubling, the double left, then each double', () => {
+    expect(doublingHint(exercise(13, 4, 1), 1)).toBe('Multiplier par 4, c’est doubler deux fois.');
+    expect(doublingHint(generateDoubling(new Rng(1), 2), 1)).toMatch(
+      /^Multiplier par 8, c’est doubler trois fois\.\nIl reste le double de \d+\.$/,
+    );
+    expect(doublingHint(exercise(13, 4, 1), 2)).toBe('13 doublé : 26, puis 52.\nDonc 13 × 4 = 52.');
+    expect(doublingHint(exercise(27, 8, 3), 2)).toBe(
+      '27 doublé : 54, puis 108, puis 216.\nDonc 27 × 8 = 216.',
+    );
+  });
+
+  it('hints after a mistake: a double too few or too many, a sum, a carry', () => {
+    expect(doublingHint(exercise(13, 4, 1), 1, tried(26))).toBe(
+      'Ça, c’est le double de 13.\nDouble encore une fois.',
+    );
+    expect(doublingHint(exercise(27, 8, 3), 1, tried(108))).toBe(
+      'Ça, c’est 27 × 4 : deux doubles.\nDouble encore une fois.',
+    );
+    expect(doublingHint(exercise(13, 4, 1), 1, tried(104))).toBe(
+      'Ça, c’est 13 × 8 : trois doubles.\nDouble seulement deux fois.',
+    );
+    expect(doublingHint(exercise(13, 4, 1), 1, tried(17))).toBe(
+      '13 + 4 = 17 : c’est une addition.\nMultiplier par 4, c’est doubler deux fois.',
+    );
+    expect(doublingHint(exercise(27, 8, 3), 1, tried(206))).toBe(
+      'Les unités sont bonnes.\nRecompte les dizaines.',
+    );
   });
 });
 
@@ -422,6 +505,7 @@ describe('indices après une erreur (#168)', () => {
     [COMPLEMENTS, generateComplement, COMPLEMENTS_LEVELS],
     [DOUBLES_HALVES, generateDoubleHalf, DOUBLES_HALVES_LEVELS],
     [TIMES_TEN, generateTimesTen, TIMES_TEN_LEVELS],
+    [TIMES_FOUR_EIGHT, generateDoubling, TIMES_FOUR_EIGHT_LEVELS],
   ];
   it.each(notions)(
     '%s: every lure is a recognised mistake, on 1 000 seeds',

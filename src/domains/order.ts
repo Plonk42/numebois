@@ -34,6 +34,7 @@ export const ORDER: readonly SkillId[] = [
   'fractions.equal',
   'time.units',
   'mental-math.times-10-100',
+  'mental-math.times-4-8',
   'division.divide',
   'numbers.order',
   'units.convert',
