@@ -24,6 +24,7 @@ L'invocation autorise l'implémentation des tickets choisis. Elle n'autorise pas
    - `status:ready` avant les tickets sans statut, avant `status:backlog` ;
    - périmètre plus petit et autonome d'abord, et tickets qui débloquent les autres d'abord.
 4. Écarter, en expliquant pourquoi, les tickets :
+   - encore marqués `feedback` (retour rapide pas encore trié par `/triage-feedback`) ;
    - avec un sous-ticket encore ouvert (son prérequis) ;
    - qui attendent une décision ou un accord du propriétaire ;
    - qui demandent des identifiants ou un nouveau pack d'assets ;

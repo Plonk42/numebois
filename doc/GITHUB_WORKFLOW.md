@@ -103,6 +103,7 @@ Les jalons GitHub sont M0 à M5, avec la même description que dans le plan. Un 
 Dans Copilot Chat :
 
 - `/github-issue <demande courte>` crée ou réutilise un ticket trié, via le [skill](../.github/skills/github-issue/SKILL.md) ou les formulaires [bug](../.github/ISSUE_TEMPLATE/bug_report.yml), [fonctionnalité](../.github/ISSUE_TEMPLATE/feature_request.yml) et [tâche](../.github/ISSUE_TEMPLATE/work_item.yml).
+- Depuis le téléphone, le formulaire [Retour rapide](../.github/ISSUE_TEMPLATE/0_quick_feedback.yml) (un titre suffit, label `feedback`) note une idée ou un souci ; `/triage-feedback` en fait ensuite, en différé, de vrais tickets triés, via le [skill](../.github/skills/triage-feedback/SKILL.md).
 - `/work-on-issue <X>` choisit les X tickets les plus pertinents et les livre un par un selon les routes ci-dessus, via le [prompt](../.github/prompts/work-on-issue.prompt.md). L'invoquer autorise l'implémentation des tickets choisis, pas les décisions qu'ils laissent ouvertes.
 
 ## Compatibilité des sauvegardes

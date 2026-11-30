@@ -1,0 +1,8 @@
+name: Retour rapide
+description: Noter une idée ou un souci en quelques secondes (depuis le téléphone). Un titre suffit ; /triage-feedback en fera un vrai ticket.
+labels: [feedback]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Détails (facultatif)
