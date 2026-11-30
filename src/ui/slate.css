@@ -1125,6 +1125,21 @@
 .dots .turn .head {
   fill: #a08660;
 }
+/* A grid cut in two (#181): the cut dashed, how many dots in a row of each part over it. */
+.dots .cut {
+  stroke: #a08660;
+  stroke-width: 4;
+  stroke-dasharray: 10 8;
+  stroke-linecap: round;
+}
+.dots .part {
+  font-size: 30px;
+  text-anchor: middle;
+  fill: #4a8f3a;
+}
+.dots .part.other {
+  fill: #b8701f;
+}
 /* The same dots a quarter turn later: the child sees them turn, each keeping its colour. */
 .dots .turning {
   transform-box: fill-box;

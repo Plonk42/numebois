@@ -122,9 +122,17 @@ export type Figure =
   | { kind: 'place-value'; digits: readonly number[] }
   /**
    * `rows × columns` as a grid of dots: `rows` rows of `columns` dots, the running count at the
-   * end of each row with `counts`; with `turned`, the same dots a quarter turn later beside it.
+   * end of each row with `counts`; with `turned`, the same dots a quarter turn later beside it;
+   * with `split`, each row cut after that many dots, the two parts apart and named over them.
    */
-  | { kind: 'dots'; rows: number; columns: number; counts?: boolean; turned?: boolean }
+  | {
+      kind: 'dots';
+      rows: number;
+      columns: number;
+      counts?: boolean;
+      turned?: boolean;
+      split?: number;
+    }
   /** A clock to read, `hours` from 0 to 23; the second hand when `seconds` is given. */
   | { kind: 'clock'; hours: number; minutes: number; seconds?: number }
   /**

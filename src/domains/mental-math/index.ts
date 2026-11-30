@@ -1,5 +1,6 @@
 import { defineDomain } from '../../core/registry';
 import { BY_TEN } from './lessons/by-ten';
+import { CUT } from './lessons/cut';
 import {
   add,
   complements,
@@ -30,5 +31,5 @@ export const mentalMath = defineDomain({
     multiply,
     usualProducts,
   ],
-  lessons: [BY_TEN],
+  lessons: [BY_TEN, CUT],
 });

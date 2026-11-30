@@ -8,7 +8,7 @@ import { ColumnOperation } from './column-operation';
 import { CompareSigns } from './compare';
 import { Answer, Keypad, useEntry } from './keypad';
 import { NumberLineFigure, NumberLinePlace } from './number-line';
-import { BlocksFigure, DotsFigure, PlaceValueFigure } from './place-value';
+import { BlocksFigure, DotsFigure, PlaceValueFigure, SplitDotsFigure } from './place-value';
 import { TimeEntry } from './time-entry';
 import { CalendarFigure, TimelineFigure } from './day';
 import { RulerDraw, RulerMeasure } from './ruler';
@@ -57,9 +57,12 @@ const FIGURES: Figures = {
     <BlocksFigure hundreds={hundreds} tens={tens} units={units} />
   ),
   'place-value': ({ figure }) => <PlaceValueFigure digits={figure.digits} />,
-  dots: ({ figure: { rows, columns, counts, turned } }) => (
-    <DotsFigure rows={rows} columns={columns} counts={counts} turned={turned} />
-  ),
+  dots: ({ figure: { rows, columns, counts, turned, split } }) =>
+    split ? (
+      <SplitDotsFigure rows={rows} columns={columns} split={split} />
+    ) : (
+      <DotsFigure rows={rows} columns={columns} counts={counts} turned={turned} />
+    ),
   clock: ({ figure: { hours, minutes, seconds } }) => (
     <ClockFigure hours={hours} minutes={minutes} seconds={seconds} />
   ),

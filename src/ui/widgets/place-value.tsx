@@ -206,3 +206,59 @@ export function DotsFigure({
     </svg>
   );
 }
+
+/** Between the two parts of a cut grid, the dashed cut. */
+const SPLIT_ROOM = 44;
+/** Over a cut grid, how many dots each part has in a row. */
+const SPLIT_LABEL = 40;
+
+/**
+ * `rows × columns` with each row cut after `split` dots (#181): the two parts apart, in two
+ * colours, how many dots in a row of each written over it: 4 × 13 is 4 × 10 and 4 × 3.
+ */
+export function SplitDotsFigure({
+  rows,
+  columns,
+  split,
+}: {
+  rows: number;
+  columns: number;
+  split: number;
+}) {
+  const rightX = split * DOT_GAP + SPLIT_ROOM;
+  const width = rightX + (columns - split) * DOT_GAP;
+  const height = SPLIT_LABEL + rows * DOT_GAP;
+  const cutX = split * DOT_GAP + SPLIT_ROOM / 2;
+  return (
+    <svg
+      class="dots split"
+      viewBox={`0 0 ${width} ${height}`}
+      style={{ width: `${width}px` }}
+      aria-label={`${rows} rangées de ${split} points et ${rows} rangées de ${columns - split}`}
+    >
+      <text class="part" x={(split * DOT_GAP) / 2} y={SPLIT_LABEL / 2}>
+        {split}
+      </text>
+      <text class="part other" x={rightX + ((columns - split) * DOT_GAP) / 2} y={SPLIT_LABEL / 2}>
+        {columns - split}
+      </text>
+      <path class="cut" d={`M${cutX} ${SPLIT_LABEL - 6}V${height}`} />
+      <DotGrid
+        x={0}
+        y={SPLIT_LABEL}
+        rows={rows}
+        columns={split}
+        counts={false}
+        other={() => false}
+      />
+      <DotGrid
+        x={rightX}
+        y={SPLIT_LABEL}
+        rows={rows}
+        columns={columns - split}
+        counts={false}
+        other={() => true}
+      />
+    </svg>
+  );
+}
