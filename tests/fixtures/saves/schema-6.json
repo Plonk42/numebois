@@ -1,0 +1,2489 @@
+{
+  "version": 6,
+  "savedAt": "2026-11-30T17:00:00.000Z",
+  "progress": [
+    {
+      "skill": "numbers.write-digits",
+      "stage": "maintenance",
+      "level": 3,
+      "recent": [
+        {
+          "level": 3,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20421
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20428
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 3,
+      "due": 20432,
+      "best": 3
+    },
+    {
+      "skill": "mental-math.sums",
+      "stage": "maintenance",
+      "level": 2,
+      "recent": [
+        {
+          "level": 2,
+          "right": true,
+          "day": 20421
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 2,
+          "right": false,
+          "day": 20425
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20428
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 3,
+      "due": 20441,
+      "best": 2
+    },
+    {
+      "skill": "times-tables.products",
+      "stage": "maintenance",
+      "level": 4,
+      "recent": [
+        {
+          "level": 4,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20421
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20428
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 3,
+      "due": 20441,
+      "best": 4
+    },
+    {
+      "skill": "time.read-clock",
+      "stage": "learning",
+      "level": 6,
+      "recent": [
+        {
+          "level": 4,
+          "right": false,
+          "day": 20416
+        },
+        {
+          "level": 4,
+          "right": false,
+          "day": 20418
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20418
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20421
+        },
+        {
+          "level": 5,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 5,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 5,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 6,
+          "right": true,
+          "day": 20429
+        },
+        {
+          "level": 6,
+          "right": false,
+          "day": 20429
+        }
+      ],
+      "box": 0,
+      "due": null,
+      "best": 6
+    },
+    {
+      "skill": "mental-math.subtract",
+      "stage": "maintenance",
+      "level": 4,
+      "recent": [
+        {
+          "level": 4,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20421
+        },
+        {
+          "level": 4,
+          "right": false,
+          "day": 20422
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 4,
+          "right": false,
+          "day": 20424
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 2,
+      "due": 20430,
+      "best": 4
+    },
+    {
+      "skill": "numbers.read",
+      "stage": "maintenance",
+      "level": 3,
+      "recent": [
+        {
+          "level": 3,
+          "right": true,
+          "day": 20417
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20418
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20419
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 3,
+          "right": false,
+          "day": 20421
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20428
+        }
+      ],
+      "box": 3,
+      "due": 20443,
+      "best": 3
+    },
+    {
+      "skill": "measures.measure",
+      "stage": "maintenance",
+      "level": 5,
+      "recent": [
+        {
+          "level": 4,
+          "right": true,
+          "day": 20415
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20416
+        },
+        {
+          "level": 5,
+          "right": true,
+          "day": 20417
+        },
+        {
+          "level": 5,
+          "right": false,
+          "day": 20420
+        },
+        {
+          "level": 5,
+          "right": false,
+          "day": 20421
+        },
+        {
+          "level": 5,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 5,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 5,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 5,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 5,
+          "right": true,
+          "day": 20428
+        }
+      ],
+      "box": 1,
+      "due": 20431,
+      "best": 5
+    },
+    {
+      "skill": "mental-math.complements",
+      "stage": "maintenance",
+      "level": 2,
+      "recent": [
+        {
+          "level": 2,
+          "right": true,
+          "day": 20418
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20419
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 2,
+          "right": false,
+          "day": 20421
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20428
+        }
+      ],
+      "box": 3,
+      "due": 20446,
+      "best": 2
+    },
+    {
+      "skill": "numbers.decompose",
+      "stage": "maintenance",
+      "level": 3,
+      "recent": [
+        {
+          "level": 3,
+          "right": true,
+          "day": 20417
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20417
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20419
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 2,
+      "due": 20430,
+      "best": 3
+    },
+    {
+      "skill": "mental-math.add",
+      "stage": "maintenance",
+      "level": 4,
+      "recent": [
+        {
+          "level": 3,
+          "right": false,
+          "day": 20417
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20419
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20421
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 4,
+          "right": false,
+          "day": 20426
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20428
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 1,
+      "due": 20432,
+      "best": 4
+    },
+    {
+      "skill": "times-tables.missing-factor",
+      "stage": "maintenance",
+      "level": 4,
+      "recent": [
+        {
+          "level": 4,
+          "right": true,
+          "day": 20418
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 4,
+          "right": true,
+          "day": 20428
+        }
+      ],
+      "box": 2,
+      "due": 20433,
+      "best": 4
+    },
+    {
+      "skill": "units.money",
+      "stage": "maintenance",
+      "level": 2,
+      "recent": [
+        {
+          "level": 1,
+          "right": true,
+          "day": 20416
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20416
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20418
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20419
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20421
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20421
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 1,
+      "due": 20430,
+      "best": 2
+    },
+    {
+      "skill": "fractions.read",
+      "stage": "learning",
+      "level": 3,
+      "recent": [
+        {
+          "level": 0,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 2,
+          "right": false,
+          "day": 20424
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 3,
+          "right": true,
+          "day": 20428
+        },
+        {
+          "level": 3,
+          "right": false,
+          "day": 20429
+        }
+      ],
+      "box": 0,
+      "due": null,
+      "best": 3
+    },
+    {
+      "skill": "division.share",
+      "stage": "learning",
+      "level": 2,
+      "recent": [
+        {
+          "level": 0,
+          "right": true,
+          "day": 20419
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20421
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20423
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 2,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 0,
+      "due": null,
+      "best": 2
+    },
+    {
+      "skill": "numbers.compare",
+      "stage": "learning",
+      "level": 2,
+      "recent": [
+        {
+          "level": 0,
+          "right": true,
+          "day": 20420
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20422
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20425
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 0,
+      "due": null,
+      "best": 2
+    },
+    {
+      "skill": "mental-math.doubles-halves",
+      "stage": "learning",
+      "level": 2,
+      "recent": [
+        {
+          "level": 0,
+          "right": false,
+          "day": 20422
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20424
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20427
+        },
+        {
+          "level": 1,
+          "right": true,
+          "day": 20429
+        }
+      ],
+      "box": 0,
+      "due": null,
+      "best": 2
+    },
+    {
+      "skill": "numbers.number-line-read",
+      "stage": "learning",
+      "level": 0,
+      "recent": [
+        {
+          "level": 0,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20426
+        },
+        {
+          "level": 0,
+          "right": false,
+          "day": 20428
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20428
+        }
+      ],
+      "box": 0,
+      "due": null,
+      "best": 0
+    },
+    {
+      "skill": "units.relations",
+      "stage": "learning",
+      "level": 0,
+      "recent": [
+        {
+          "level": 0,
+          "right": true,
+          "day": 20428
+        }
+      ],
+      "box": 0,
+      "due": null,
+      "best": 0
+    },
+    {
+      "skill": "column-arithmetic.add",
+      "stage": "learning",
+      "level": 0,
+      "recent": [
+        {
+          "level": 0,
+          "right": false,
+          "day": 20428
+        },
+        {
+          "level": 0,
+          "right": true,
+          "day": 20428
+        }
+      ],
+      "box": 0,
+      "due": null,
+      "best": 0
+    }
+  ],
+  "facts": [
+    {
+      "fact": "mental-math.sums:1+8",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        4820
+      ]
+    },
+    {
+      "fact": "times-tables.products:2x9",
+      "tries": 3,
+      "right": 3,
+      "fastDays": [
+        20401,
+        20430
+      ],
+      "times": [
+        3885,
+        5992,
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.products:5x7",
+      "tries": 3,
+      "right": 2,
+      "fastDays": [
+        20423
+      ],
+      "times": [
+        7081,
+        5683,
+        3202
+      ]
+    },
+    {
+      "fact": "mental-math.sums:5+6",
+      "tries": 1,
+      "right": 0,
+      "fastDays": [],
+      "times": [
+        6215
+      ]
+    },
+    {
+      "fact": "times-tables.products:5x10",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20401
+      ],
+      "times": [
+        2930
+      ]
+    },
+    {
+      "fact": "mental-math.sums:3+8",
+      "tries": 6,
+      "right": 5,
+      "fastDays": [],
+      "times": [
+        6088,
+        2184,
+        4620,
+        4861,
+        4388
+      ]
+    },
+    {
+      "fact": "times-tables.products:7x10",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20402,
+        20420
+      ],
+      "times": [
+        4418,
+        3877
+      ]
+    },
+    {
+      "fact": "mental-math.sums:7+8",
+      "tries": 3,
+      "right": 3,
+      "fastDays": [
+        20402
+      ],
+      "times": [
+        2605,
+        5158,
+        7226
+      ]
+    },
+    {
+      "fact": "times-tables.products:2x3",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20402,
+        20430
+      ],
+      "times": [
+        3520,
+        1800
+      ]
+    },
+    {
+      "fact": "mental-math.sums:2+8",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20402
+      ],
+      "times": [
+        2232
+      ]
+    },
+    {
+      "fact": "times-tables.products:3x8",
+      "tries": 3,
+      "right": 3,
+      "fastDays": [
+        20409,
+        20421
+      ],
+      "times": [
+        6595,
+        2112,
+        4793
+      ]
+    },
+    {
+      "fact": "mental-math.complements:5+5",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20403
+      ],
+      "times": [
+        3624
+      ]
+    },
+    {
+      "fact": "mental-math.sums:1+7",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        5654
+      ]
+    },
+    {
+      "fact": "times-tables.products:5x6",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20404
+      ],
+      "times": [
+        4791
+      ]
+    },
+    {
+      "fact": "times-tables.products:9x10",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20404
+      ],
+      "times": [
+        4153
+      ]
+    },
+    {
+      "fact": "times-tables.products:3x7",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20405
+      ],
+      "times": [
+        3858
+      ]
+    },
+    {
+      "fact": "times-tables.products:7x9",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        7731
+      ]
+    },
+    {
+      "fact": "mental-math.sums:2+4",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20405
+      ],
+      "times": [
+        3684
+      ]
+    },
+    {
+      "fact": "mental-math.sums:5+9",
+      "tries": 3,
+      "right": 2,
+      "fastDays": [
+        20426
+      ],
+      "times": [
+        4682,
+        7671,
+        3015
+      ]
+    },
+    {
+      "fact": "mental-math.sums:4+8",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20407,
+        20422
+      ],
+      "times": [
+        3333,
+        3804
+      ]
+    },
+    {
+      "fact": "mental-math.complements:50+50",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20417
+      ],
+      "times": [
+        6821,
+        3937
+      ]
+    },
+    {
+      "fact": "times-tables.products:3x6",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        7360
+      ]
+    },
+    {
+      "fact": "mental-math.complements:10+90",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [],
+      "times": [
+        6344,
+        7700
+      ]
+    },
+    {
+      "fact": "times-tables.products:5x9",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20407
+      ],
+      "times": [
+        4346
+      ]
+    },
+    {
+      "fact": "mental-math.sums:2+9",
+      "tries": 4,
+      "right": 4,
+      "fastDays": [
+        20413
+      ],
+      "times": [
+        5930,
+        4650,
+        2434,
+        4853
+      ]
+    },
+    {
+      "fact": "mental-math.sums:8+8",
+      "tries": 3,
+      "right": 2,
+      "fastDays": [],
+      "times": [
+        3642,
+        7888,
+        3900
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:2x10",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20409
+      ],
+      "times": [
+        4852
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:5x10",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        6975
+      ]
+    },
+    {
+      "fact": "times-tables.products:9x9",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20410
+      ],
+      "times": [
+        4540
+      ]
+    },
+    {
+      "fact": "times-tables.products:8x9",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20410
+      ],
+      "times": [
+        4510
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:2x6",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        7239
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:4x8",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        7905
+      ]
+    },
+    {
+      "fact": "times-tables.products:7x8",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20429
+      ],
+      "times": [
+        5130,
+        4174
+      ]
+    },
+    {
+      "fact": "mental-math.sums:4+9",
+      "tries": 4,
+      "right": 3,
+      "fastDays": [],
+      "times": [
+        4510,
+        4129,
+        4010,
+        6665
+      ]
+    },
+    {
+      "fact": "times-tables.products:6x7",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        6645
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:3x5",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20412
+      ],
+      "times": [
+        3534
+      ]
+    },
+    {
+      "fact": "times-tables.products:5x8",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [],
+      "times": [
+        5668,
+        6769
+      ]
+    },
+    {
+      "fact": "mental-math.sums:4+7",
+      "tries": 1,
+      "right": 0,
+      "fastDays": [],
+      "times": [
+        4430
+      ]
+    },
+    {
+      "fact": "times-tables.products:8x10",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20413
+      ],
+      "times": [
+        2746,
+        6108
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:7x9",
+      "tries": 3,
+      "right": 3,
+      "fastDays": [
+        20413,
+        20415
+      ],
+      "times": [
+        4865,
+        6790,
+        4262
+      ]
+    },
+    {
+      "fact": "mental-math.sums:3+9",
+      "tries": 1,
+      "right": 0,
+      "fastDays": [],
+      "times": [
+        3030
+      ]
+    },
+    {
+      "fact": "mental-math.sums:5+7",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20415
+      ],
+      "times": [
+        3937
+      ]
+    },
+    {
+      "fact": "mental-math.sums:6+8",
+      "tries": 2,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        7432,
+        5181
+      ]
+    },
+    {
+      "fact": "mental-math.complements:80+20",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20425
+      ],
+      "times": [
+        6480,
+        2826
+      ]
+    },
+    {
+      "fact": "mental-math.sums:4+5",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        7687
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:3x8",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20417
+      ],
+      "times": [
+        2499
+      ]
+    },
+    {
+      "fact": "times-tables.products:4x7",
+      "tries": 4,
+      "right": 3,
+      "fastDays": [
+        20424
+      ],
+      "times": [
+        2951,
+        4094,
+        7855,
+        2768
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:6x9",
+      "tries": 1,
+      "right": 0,
+      "fastDays": [],
+      "times": [
+        2994
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:10x10",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        6217
+      ]
+    },
+    {
+      "fact": "mental-math.complements:40+60",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        7769
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:2x8",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20420
+      ],
+      "times": [
+        3634,
+        5199
+      ]
+    },
+    {
+      "fact": "mental-math.complements:70+30",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20428
+      ],
+      "times": [
+        5410,
+        2318
+      ]
+    },
+    {
+      "fact": "mental-math.sums:7+9",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        6844
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:4x6",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        5174
+      ]
+    },
+    {
+      "fact": "mental-math.doubles-halves:double-9",
+      "tries": 1,
+      "right": 0,
+      "fastDays": [],
+      "times": [
+        2902
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:4x5",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        6647
+      ]
+    },
+    {
+      "fact": "mental-math.complements:30+70",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        6448
+      ]
+    },
+    {
+      "fact": "mental-math.sums:6+9",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20424
+      ],
+      "times": [
+        3742
+      ]
+    },
+    {
+      "fact": "mental-math.doubles-halves:double-8",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        5256
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:8x8",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20424
+      ],
+      "times": [
+        3789
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:7x8",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20425
+      ],
+      "times": [
+        3452
+      ]
+    },
+    {
+      "fact": "mental-math.doubles-halves:half-2",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20426,
+        20429
+      ],
+      "times": [
+        3292,
+        2153
+      ]
+    },
+    {
+      "fact": "times-tables.products:2x7",
+      "tries": 2,
+      "right": 2,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        6510,
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.missing-factor:5x8",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        7775
+      ]
+    },
+    {
+      "fact": "units.relations:kg-g",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [],
+      "times": [
+        4734
+      ]
+    },
+    {
+      "fact": "times-tables.products:2x2",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.products:2x4",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.products:2x5",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.products:2x6",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.products:2x8",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.products:2x10",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.products:3x3",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.products:3x4",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        1800
+      ]
+    },
+    {
+      "fact": "times-tables.products:3x5",
+      "tries": 1,
+      "right": 1,
+      "fastDays": [
+        20430
+      ],
+      "times": [
+        1800
+      ]
+    }
+  ],
+  "history": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    true
+  ],
+  "records": [
+    {
+      "skill": "times-tables.products",
+      "format": "basket-30",
+      "attempts": [
+        {
+          "day": 20430,
+          "score": 9,
+          "rate": 0.9,
+          "level": 1
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "skill": "mental-math.add",
+      "mode": "focus",
+      "minLevel": 0,
+      "maxLevel": 3,
+      "until": 20435
+    }
+  ],
+  "automation": 1.5,
+  "longChallenges": false,
+  "plays": [
+    {
+      "day": 20401,
+      "kind": "trail",
+      "questions": 10,
+      "right": 7,
+      "ms": 90000
+    },
+    {
+      "day": 20401,
+      "kind": "trail",
+      "questions": 10,
+      "right": 6,
+      "ms": 90000
+    },
+    {
+      "day": 20402,
+      "kind": "trail",
+      "questions": 10,
+      "right": 8,
+      "ms": 90000
+    },
+    {
+      "day": 20402,
+      "kind": "trail",
+      "questions": 10,
+      "right": 9,
+      "ms": 90000
+    },
+    {
+      "day": 20403,
+      "kind": "trail",
+      "questions": 9,
+      "right": 8,
+      "ms": 81000
+    },
+    {
+      "day": 20403,
+      "kind": "trail",
+      "questions": 10,
+      "right": 10,
+      "ms": 90000
+    },
+    {
+      "day": 20404,
+      "kind": "trail",
+      "questions": 10,
+      "right": 10,
+      "ms": 90000
+    },
+    {
+      "day": 20404,
+      "kind": "trail",
+      "questions": 9,
+      "right": 9,
+      "ms": 81000
+    },
+    {
+      "day": 20405,
+      "kind": "trail",
+      "questions": 10,
+      "right": 8,
+      "ms": 90000
+    },
+    {
+      "day": 20405,
+      "kind": "trail",
+      "questions": 9,
+      "right": 7,
+      "ms": 81000
+    },
+    {
+      "day": 20406,
+      "kind": "trail",
+      "questions": 10,
+      "right": 8,
+      "ms": 90000
+    },
+    {
+      "day": 20406,
+      "kind": "trail",
+      "questions": 9,
+      "right": 8,
+      "ms": 81000
+    },
+    {
+      "day": 20407,
+      "kind": "trail",
+      "questions": 11,
+      "right": 10,
+      "ms": 99000
+    },
+    {
+      "day": 20407,
+      "kind": "trail",
+      "questions": 9,
+      "right": 9,
+      "ms": 81000
+    },
+    {
+      "day": 20408,
+      "kind": "trail",
+      "questions": 10,
+      "right": 8,
+      "ms": 90000
+    },
+    {
+      "day": 20408,
+      "kind": "trail",
+      "questions": 8,
+      "right": 7,
+      "ms": 72000
+    },
+    {
+      "day": 20409,
+      "kind": "trail",
+      "questions": 8,
+      "right": 6,
+      "ms": 72000
+    },
+    {
+      "day": 20409,
+      "kind": "trail",
+      "questions": 9,
+      "right": 9,
+      "ms": 81000
+    },
+    {
+      "day": 20410,
+      "kind": "trail",
+      "questions": 8,
+      "right": 8,
+      "ms": 72000
+    },
+    {
+      "day": 20410,
+      "kind": "trail",
+      "questions": 10,
+      "right": 10,
+      "ms": 90000
+    },
+    {
+      "day": 20411,
+      "kind": "trail",
+      "questions": 9,
+      "right": 8,
+      "ms": 81000
+    },
+    {
+      "day": 20411,
+      "kind": "trail",
+      "questions": 7,
+      "right": 7,
+      "ms": 63000
+    },
+    {
+      "day": 20412,
+      "kind": "trail",
+      "questions": 10,
+      "right": 9,
+      "ms": 90000
+    },
+    {
+      "day": 20412,
+      "kind": "trail",
+      "questions": 8,
+      "right": 3,
+      "ms": 72000
+    },
+    {
+      "day": 20413,
+      "kind": "trail",
+      "questions": 8,
+      "right": 8,
+      "ms": 72000
+    },
+    {
+      "day": 20413,
+      "kind": "trail",
+      "questions": 10,
+      "right": 9,
+      "ms": 90000
+    },
+    {
+      "day": 20414,
+      "kind": "trail",
+      "questions": 8,
+      "right": 7,
+      "ms": 72000
+    },
+    {
+      "day": 20414,
+      "kind": "trail",
+      "questions": 6,
+      "right": 3,
+      "ms": 54000
+    },
+    {
+      "day": 20415,
+      "kind": "trail",
+      "questions": 10,
+      "right": 9,
+      "ms": 90000
+    },
+    {
+      "day": 20415,
+      "kind": "trail",
+      "questions": 6,
+      "right": 5,
+      "ms": 54000
+    },
+    {
+      "day": 20416,
+      "kind": "trail",
+      "questions": 7,
+      "right": 7,
+      "ms": 63000
+    },
+    {
+      "day": 20416,
+      "kind": "trail",
+      "questions": 6,
+      "right": 5,
+      "ms": 54000
+    },
+    {
+      "day": 20417,
+      "kind": "trail",
+      "questions": 10,
+      "right": 8,
+      "ms": 90000
+    },
+    {
+      "day": 20417,
+      "kind": "trail",
+      "questions": 5,
+      "right": 5,
+      "ms": 45000
+    },
+    {
+      "day": 20418,
+      "kind": "trail",
+      "questions": 7,
+      "right": 5,
+      "ms": 63000
+    },
+    {
+      "day": 20418,
+      "kind": "trail",
+      "questions": 8,
+      "right": 7,
+      "ms": 72000
+    },
+    {
+      "day": 20419,
+      "kind": "trail",
+      "questions": 8,
+      "right": 5,
+      "ms": 72000
+    },
+    {
+      "day": 20419,
+      "kind": "trail",
+      "questions": 5,
+      "right": 5,
+      "ms": 45000
+    },
+    {
+      "day": 20420,
+      "kind": "trail",
+      "questions": 6,
+      "right": 4,
+      "ms": 54000
+    },
+    {
+      "day": 20420,
+      "kind": "trail",
+      "questions": 8,
+      "right": 8,
+      "ms": 72000
+    },
+    {
+      "day": 20421,
+      "kind": "trail",
+      "questions": 7,
+      "right": 7,
+      "ms": 63000
+    },
+    {
+      "day": 20421,
+      "kind": "trail",
+      "questions": 5,
+      "right": 2,
+      "ms": 45000
+    },
+    {
+      "day": 20422,
+      "kind": "trail",
+      "questions": 10,
+      "right": 10,
+      "ms": 90000
+    },
+    {
+      "day": 20422,
+      "kind": "trail",
+      "questions": 5,
+      "right": 3,
+      "ms": 45000
+    },
+    {
+      "day": 20423,
+      "kind": "trail",
+      "questions": 6,
+      "right": 6,
+      "ms": 54000
+    },
+    {
+      "day": 20423,
+      "kind": "trail",
+      "questions": 8,
+      "right": 8,
+      "ms": 72000
+    },
+    {
+      "day": 20424,
+      "kind": "trail",
+      "questions": 8,
+      "right": 7,
+      "ms": 72000
+    },
+    {
+      "day": 20424,
+      "kind": "trail",
+      "questions": 5,
+      "right": 4,
+      "ms": 45000
+    },
+    {
+      "day": 20425,
+      "kind": "trail",
+      "questions": 8,
+      "right": 8,
+      "ms": 72000
+    },
+    {
+      "day": 20425,
+      "kind": "trail",
+      "questions": 5,
+      "right": 4,
+      "ms": 45000
+    },
+    {
+      "day": 20426,
+      "kind": "trail",
+      "questions": 8,
+      "right": 7,
+      "ms": 72000
+    },
+    {
+      "day": 20426,
+      "kind": "trail",
+      "questions": 10,
+      "right": 10,
+      "ms": 90000
+    },
+    {
+      "day": 20427,
+      "kind": "trail",
+      "questions": 6,
+      "right": 6,
+      "ms": 54000
+    },
+    {
+      "day": 20427,
+      "kind": "trail",
+      "questions": 6,
+      "right": 6,
+      "ms": 54000
+    },
+    {
+      "day": 20428,
+      "kind": "trail",
+      "questions": 6,
+      "right": 6,
+      "ms": 54000
+    },
+    {
+      "day": 20428,
+      "kind": "trail",
+      "questions": 8,
+      "right": 6,
+      "ms": 72000
+    },
+    {
+      "day": 20429,
+      "kind": "trail",
+      "questions": 6,
+      "right": 6,
+      "ms": 54000
+    },
+    {
+      "day": 20429,
+      "kind": "trail",
+      "questions": 7,
+      "right": 5,
+      "ms": 63000
+    },
+    {
+      "day": 20430,
+      "kind": "drill",
+      "questions": 12,
+      "right": 12,
+      "ms": 30000
+    },
+    {
+      "day": 20430,
+      "kind": "challenge",
+      "questions": 10,
+      "right": 9,
+      "ms": 30000
+    }
+  ],
+  "leaves": 7,
+  "seeds": 3,
+  "trailLength": "normal",
+  "painting": {
+    "biome": "clearing",
+    "seed": 4821,
+    "stage": 7,
+    "season": "autumn",
+    "seasons": [
+      "summer",
+      "autumn"
+    ],
+    "night": "owned",
+    "elements": [
+      {
+        "slot": 0,
+        "day": 20424
+      },
+      {
+        "slot": 1,
+        "day": 20425
+      },
+      {
+        "slot": 2,
+        "day": 20426
+      },
+      {
+        "slot": 3,
+        "day": 20427
+      },
+      {
+        "slot": 4,
+        "day": 20428
+      },
+      {
+        "slot": 5,
+        "day": 20429
+      },
+      {
+        "slot": 6,
+        "day": 20424
+      },
+      {
+        "slot": 7,
+        "day": 20425
+      },
+      {
+        "slot": 8,
+        "day": 20426
+      },
+      {
+        "slot": 9,
+        "day": 20427
+      },
+      {
+        "slot": 10,
+        "day": 20428
+      },
+      {
+        "slot": 11,
+        "day": 20429
+      }
+    ],
+    "animals": [
+      "Deer",
+      "Fox"
+    ],
+    "rares": [
+      "fireflies"
+    ]
+  },
+  "journal": {
+    "started": 20418,
+    "acquired": [
+      "mental-math.complements"
+    ],
+    "automated": [
+      "mental-math.sums:1+8",
+      "times-tables.products:2x9"
+    ]
+  },
+  "recommended": {
+    "skill": "times-tables.products",
+    "group": "table-3"
+  },
+  "name": "Zébulon",
+  "shopSeen": true,
+  "notebook": [
+    "numbers.decompose/valeur-des-chiffres",
+    "mental-math.nine-eleven/par-dix"
+  ],
+  "requests": {
+    "lesson": null,
+    "challenge": "times-tables.products"
+  },
+  "notebookChoices": [],
+  "album": [
+    {
+      "description": {
+        "biome": "orchard",
+        "seed": 77,
+        "stage": 11,
+        "season": "spring",
+        "seasons": [
+          "spring",
+          "winter"
+        ],
+        "night": "none",
+        "elements": [
+          {
+            "slot": 0,
+            "day": 0
+          },
+          {
+            "slot": 1,
+            "day": 0
+          },
+          {
+            "slot": 2,
+            "day": 0
+          },
+          {
+            "slot": 3,
+            "day": 0
+          },
+          {
+            "slot": 4,
+            "day": 0
+          },
+          {
+            "slot": 5,
+            "day": 0
+          },
+          {
+            "slot": 6,
+            "day": 0
+          },
+          {
+            "slot": 8,
+            "day": 0
+          },
+          {
+            "slot": 9,
+            "day": 0
+          },
+          {
+            "slot": 7,
+            "day": 0
+          },
+          {
+            "slot": 11,
+            "day": 0
+          },
+          {
+            "slot": 10,
+            "day": 0
+          },
+          {
+            "slot": 12,
+            "day": 0
+          },
+          {
+            "slot": 13,
+            "day": 0
+          },
+          {
+            "slot": 14,
+            "day": 0
+          },
+          {
+            "slot": 15,
+            "day": 0
+          },
+          {
+            "slot": 17,
+            "day": 0
+          },
+          {
+            "slot": 16,
+            "day": 0
+          },
+          {
+            "slot": 18,
+            "day": 0
+          },
+          {
+            "slot": 19,
+            "day": 0
+          },
+          {
+            "slot": 21,
+            "day": 0
+          },
+          {
+            "slot": 20,
+            "day": 0
+          }
+        ],
+        "animals": [
+          "Donkey",
+          "Alpaca",
+          "Horse",
+          "Cow",
+          "Alpaca"
+        ],
+        "rares": [
+          "fireflies",
+          "rainbow",
+          "windmill"
+        ]
+      },
+      "started": 20400,
+      "finished": 20418,
+      "acquired": [
+        "numbers.write-digits",
+        "mental-math.sums"
+      ],
+      "automated": [
+        "mental-math.sums:3+4"
+      ],
+      "picture": "data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA="
+    }
+  ]
+}

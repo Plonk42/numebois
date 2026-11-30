@@ -6,11 +6,13 @@ import type { SessionSnapshot } from '../core/session';
 import type { TrailLength } from '../core/trail';
 import type { FactId, Skill, SkillId } from '../core/types';
 import { readDescription, type SceneDescription } from '../scene/description';
+import { OLDEST_SAVE_SCHEMA_VERSION, upgradeSave } from './migrations';
 import { readParentPart, type NotebookChoice, type Recommended } from './parent';
 
 /**
- * Version of the save format, Album included. Free to change until the owner declares that
- * the child really plays (doc/GITHUB_WORKFLOW.md, « Compatibilité des sauvegardes »).
+ * Version of the save format, Album included. The child really plays: a save of version 6 or
+ * later never breaks; a new version comes with its upgrade step in `migrations.ts` and its frozen
+ * fixture (doc/GITHUB_WORKFLOW.md, « Compatibilité des sauvegardes »).
  */
 export const SAVE_SCHEMA_VERSION = 6;
 
@@ -119,25 +121,28 @@ function isRecord(value: unknown): value is ChallengeRecord {
 }
 
 /**
- * Reads a save written by this version. Notions and facts unknown to the registry are
- * ignored; anything else unexpected refuses the whole save, with a reason for the parent.
+ * Reads a save written by this version or an older one, upgraded. Notions and facts unknown to
+ * the registry are ignored; anything else unexpected refuses the whole save, with a reason for
+ * the parent.
  */
 export function parseSave(json: string, skills: readonly Skill[]): ParsedSave {
-  let value: unknown;
+  let read: unknown;
   try {
-    value = JSON.parse(json);
+    read = JSON.parse(json);
   } catch {
     return { ok: false, reason: 'Ce fichier n’est pas une sauvegarde de Numebois.' };
   }
-  if (!isObject(value) || typeof value.version !== 'number') {
+  if (!isObject(read) || !Number.isInteger(read.version)) {
     return { ok: false, reason: 'Ce fichier n’est pas une sauvegarde de Numebois.' };
   }
-  if (value.version > SAVE_SCHEMA_VERSION) {
+  const version = read.version as number;
+  if (version > SAVE_SCHEMA_VERSION) {
     return { ok: false, reason: 'Sauvegarde d’une version plus récente du jeu.' };
   }
-  if (value.version < SAVE_SCHEMA_VERSION) {
+  if (version < OLDEST_SAVE_SCHEMA_VERSION) {
     return { ok: false, reason: 'Sauvegarde d’une ancienne version, plus lisible.' };
   }
+  const value = upgradeSave(read, version, SAVE_SCHEMA_VERSION);
   const painting = readDescription(value.painting);
   if (
     typeof value.savedAt !== 'string' ||

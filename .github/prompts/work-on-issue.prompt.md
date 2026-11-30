@@ -11,7 +11,7 @@ Traiter les **X** tickets ouverts les plus pertinents de `Plonk42/numebois`, X �
 
 Rappel : `main` est la production. Un push sur `main` déploie sur la tablette de l'enfant si la CI passe.
 
-L'invocation autorise l'implémentation des tickets choisis. Elle n'autorise pas la fermeture d'un jalon, l'ajout d'un nouveau pack d'assets, la validation d'un nouveau décor, la déclaration « l'enfant joue pour de vrai », ni les décisions qu'un ticket laisse ouvertes.
+L'invocation autorise l'implémentation des tickets choisis. Elle n'autorise pas la fermeture d'un jalon, l'ajout d'un nouveau pack d'assets, la validation d'un nouveau décor, ni les décisions qu'un ticket laisse ouvertes.
 
 ## 1. Choisir
 

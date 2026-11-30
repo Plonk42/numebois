@@ -57,13 +57,21 @@ export function writeAlbum(json: string): Promise<void> {
   return write(ALBUM_KEY, json);
 }
 
-function write(key: string, json: string): Promise<void> {
+function write(key: string, json: string, keep = false): Promise<void> {
   const next = writing
     .catch(() => undefined)
-    .then(() => run('readwrite', (store) => store.put(json, key)))
+    .then(() => run('readwrite', (store) => (keep ? store.add(json, key) : store.put(json, key))))
     .then(() => undefined);
   writing = next;
   return next;
+}
+
+/**
+ * Keeps a save or an Album written by an older version beside it (`numebois:save:v5`), before the
+ * game writes it upgraded; the first copy of a version stays.
+ */
+export function keepOriginal(key: string, json: string, version: number): Promise<void> {
+  return write(`${key}:v${version}`, json, true).catch(() => undefined);
 }
 
 /** Asks the browser not to evict the save when space runs low. */
