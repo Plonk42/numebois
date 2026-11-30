@@ -2,6 +2,8 @@ import type { SkillFacts } from '../../core/types';
 import {
   COMPLEMENTS,
   DOUBLES_HALVES,
+  ROUND_DOUBLES,
+  ROUND_HALVES,
   SUMS,
   complement,
   doubleHalf,
@@ -69,23 +71,53 @@ export const complementFacts: SkillFacts<ComplementExercise> = {
 };
 
 const DOUBLED = [...ONE_TO_NINE, 10];
+const ELEVEN_TO_TWENTY = Array.from({ length: 10 }, (_, i) => 11 + i);
 
-/** Doubles up to 10 and halves up to 20: `mental-math.doubles-halves:double-7`, `…:half-18`. */
+/** The doubles and halves by heart, each with the level that asks it (#182). */
+const BY_HEART: Record<DoubleHalfExercise['kind'], readonly [readonly number[], number][]> = {
+  double: [
+    [DOUBLED, 0],
+    [ELEVEN_TO_TWENTY, 4],
+    [ROUND_DOUBLES, 6],
+  ],
+  half: [
+    [DOUBLED.map((n) => 2 * n), 1],
+    [ELEVEN_TO_TWENTY.map((n) => 2 * n), 5],
+    [ROUND_HALVES, 7],
+  ],
+};
+const factOf = (kind: DoubleHalfExercise['kind'], value: number) =>
+  kind === 'double' ? doubleFact(value) : halfFact(value);
+const levelOf = (kind: DoubleHalfExercise['kind'], value: number) =>
+  BY_HEART[kind].find(([values]) => values.includes(value))?.[1] ?? null;
+
+/**
+ * Doubles up to 20, of 15, 25… 95 and of 100 to 600; halves up to 40, of tens to 150 and of
+ * hundreds to 1 200 (#182): `mental-math.doubles-halves:double-7`, `…:half-18`.
+ */
 export const doubleHalfFacts: SkillFacts<DoubleHalfExercise> = {
-  all: DOUBLED.flatMap((n) => [doubleFact(n), halfFact(2 * n)]),
-  of: ({ kind, value }) => {
-    if (kind === 'double' && value <= 10) return doubleFact(value);
-    if (kind === 'half' && value <= 20) return halfFact(value);
-    return null;
-  },
+  all: [
+    ...DOUBLED.flatMap((n) => [doubleFact(n), halfFact(2 * n)]),
+    ...BY_HEART.double.slice(1).flatMap(([values]) => values.map(doubleFact)),
+    ...BY_HEART.half.slice(1).flatMap(([values]) => values.map(halfFact)),
+  ],
+  of: ({ kind, value }) => (levelOf(kind, value) === null ? null : factOf(kind, value)),
   exercise: (fact) => {
-    const double = DOUBLED.find((n) => doubleFact(n) === fact);
-    if (double !== undefined) return doubleHalf('double', double, 0);
-    return doubleHalf('half', 2 * DOUBLED.find((n) => halfFact(2 * n) === fact)!, 1);
+    const [, kind, value] = /:(double|half)-(\d+)$/.exec(fact)!;
+    const shape = kind as DoubleHalfExercise['kind'];
+    return doubleHalf(shape, Number(value), levelOf(shape, Number(value))!);
   },
   seconds: SECONDS,
   groups: [
-    { id: 'doubles', name: 'Les doubles', facts: DOUBLED.map(doubleFact) },
-    { id: 'halves', name: 'Les moitiés', facts: DOUBLED.map((n) => halfFact(2 * n)) },
+    { id: 'doubles', name: 'Doubles jusqu’à 10', facts: DOUBLED.map(doubleFact) },
+    { id: 'halves', name: 'Moitiés jusqu’à 20', facts: DOUBLED.map((n) => halfFact(2 * n)) },
+    { id: 'doubles-to-20', name: 'Doubles jusqu’à 20', facts: ELEVEN_TO_TWENTY.map(doubleFact) },
+    {
+      id: 'halves-to-40',
+      name: 'Moitiés jusqu’à 40',
+      facts: ELEVEN_TO_TWENTY.map((n) => halfFact(2 * n)),
+    },
+    { id: 'round-doubles', name: 'Doubles de 25, de 300…', facts: ROUND_DOUBLES.map(doubleFact) },
+    { id: 'round-halves', name: 'Moitiés de 50, de 700…', facts: ROUND_HALVES.map(halfFact) },
   ],
 };

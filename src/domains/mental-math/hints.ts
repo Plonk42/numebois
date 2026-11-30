@@ -242,10 +242,11 @@ function doubleHalfSlip(exercise: DoubleHalfExercise, answer: number): string | 
     return null;
   }
   if (answer === 2 * value) {
-    return `Ça, c’est le double de ${value}.\nLa moitié est plus petite que ${value}.`;
+    const shown = formatNumber(value);
+    return `Ça, c’est le double de ${shown}.\nLa moitié est plus petite que ${shown}.`;
   }
   if (Math.abs(answer - value / 2) === 5) {
-    const check = `${answer} + ${answer} = ${2 * answer}, pas ${value}.`;
+    const check = `${answer} + ${answer} = ${formatNumber(2 * answer)}, pas ${formatNumber(value)}.`;
     return named(check, doubleHalfMethod(exercise, 1));
   }
   return null;
@@ -271,11 +272,12 @@ export function doubleHalfHint(
 function doubleHalfMethod({ kind, value }: DoubleHalfExercise, attempt: 1 | 2): string {
   const units = value % 10;
   const tens = value - units;
+  const f = formatNumber;
   if (kind === 'double') {
     if (value <= 10 || units === 0) {
       return attempt === 1
         ? `Le double de ${value}, c’est ${value} + ${value}.`
-        : `${value} + ${value} = ${2 * value}.`;
+        : `${value} + ${value} = ${f(2 * value)}.`;
     }
     if (attempt === 1) return 'Double les dizaines, puis les unités.';
     return (
@@ -284,10 +286,21 @@ function doubleHalfMethod({ kind, value }: DoubleHalfExercise, attempt: 1 | 2): 
     );
   }
   const half = value / 2;
+  // An odd number of tens or hundreds (130, 700): the even part, then the ten or the hundred.
+  const rank = value >= 200 ? 100 : 10;
+  if (value > 20 && units === 0 && (value / rank) % 2 === 1) {
+    const even = value - rank;
+    if (attempt === 1)
+      return `Coupe ${f(value)} en ${f(even)} et ${rank}, puis prends leurs moitiés.`;
+    return (
+      `Moitié de ${f(even)} : ${even / 2}. Moitié de ${rank} : ${rank / 2}.\n` +
+      `${even / 2} + ${rank / 2} = ${half}.`
+    );
+  }
   if (value <= 20 || units === 0) {
     return attempt === 1
-      ? `Cherche le nombre qui, ajouté à lui-même, fait ${value}.`
-      : `${half} + ${half} = ${value}, donc la moitié de ${value} est ${half}.`;
+      ? `Cherche le nombre qui, ajouté à lui-même, fait ${f(value)}.`
+      : `${half} + ${half} = ${f(value)}, donc la moitié de ${f(value)} est ${half}.`;
   }
   if (attempt === 1) return 'Partage les dizaines, puis les unités.';
   return (

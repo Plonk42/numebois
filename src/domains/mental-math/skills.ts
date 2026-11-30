@@ -12,6 +12,15 @@ import {
   type MultiplyExercise,
 } from './multiply';
 import {
+  USUAL_PRODUCTS,
+  USUAL_PRODUCTS_LEVELS,
+  generateUsualProduct,
+  usualProductFacts,
+  usualProductHint,
+  usualProductLures,
+  type UsualProductExercise,
+} from './usual-products';
+import {
   ADD,
   ADD_LEVELS,
   COMPLEMENTS,
@@ -172,4 +181,17 @@ export const multiply = defineSkill<MultiplyExercise>({
   hint: multiplyHint,
   lures: multiplyLures,
   challenge: true,
+});
+
+export const usualProducts = defineSkill<UsualProductExercise>({
+  id: USUAL_PRODUCTS,
+  name: 'Multiples de 25, décompositions de 60',
+  prerequisites: [PRODUCTS],
+  levels: USUAL_PRODUCTS_LEVELS,
+  generate: generateUsualProduct,
+  validate: validateNumber,
+  hint: usualProductHint,
+  lures: usualProductLures,
+  challenge: true,
+  facts: usualProductFacts,
 });

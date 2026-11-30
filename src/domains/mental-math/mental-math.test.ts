@@ -18,6 +18,7 @@ import {
   TIMES_TEN_LEVELS,
   TIMES_FOUR_EIGHT,
   TIMES_FOUR_EIGHT_LEVELS,
+  doubleHalf,
   generateAdd,
   generateComplement,
   generateDoubleHalf,
@@ -41,6 +42,7 @@ import {
   sumHint,
   timesTenHint,
 } from './hints';
+import { doubleHalfFacts } from './facts';
 import { mentalMath } from './index';
 
 const tens = (n: number) => Math.floor(n / 10);
@@ -159,7 +161,68 @@ checkLevels<DoubleHalfExercise>('doubles et moitiés', generateDoubleHalf, DOUBL
   ({ kind, value }) => kind === 'double' && value >= 11 && value <= 44 && units(value) <= 4,
   ({ kind, value }) =>
     kind === 'half' && twoDigits(value) && tens(value) % 2 === 0 && units(value) % 2 === 0,
+  ({ kind, value }) => kind === 'double' && value >= 11 && value <= 20,
+  ({ kind, value }) => kind === 'half' && value % 2 === 0 && value >= 22 && value <= 40,
+  ({ kind, value }) =>
+    kind === 'double' &&
+    ((value % 10 === 5 && value >= 25 && value <= 95) || (value % 100 === 0 && value <= 600)),
+  ({ kind, value }) =>
+    kind === 'half' &&
+    ((value % 10 === 0 && value >= 30 && value <= 150) || (value % 100 === 0 && value <= 1200)),
 ]);
+
+describe('doubles et moitiés du CE2 : les faits (#182)', () => {
+  const facts = doubleHalfFacts;
+
+  it('declares each fact once, in one branch, asked at its level', () => {
+    expect(new Set(facts.all).size).toBe(facts.all.length);
+    expect(facts.all).toHaveLength(20 + 20 + 14 + 22);
+    const grouped = facts.groups!.flatMap((group) => group.facts);
+    expect([...grouped].sort()).toEqual([...facts.all].sort());
+    for (const fact of facts.all) {
+      const exercise = facts.exercise(fact, new Rng(1));
+      expect(facts.of(exercise)).toBe(fact);
+      expect(generateDoubleHalf(new Rng(0), exercise.level).kind).toBe(exercise.kind);
+    }
+  });
+
+  it('keeps the published ids', () => {
+    expect(facts.all.slice(0, 4)).toEqual([
+      'mental-math.doubles-halves:double-1',
+      'mental-math.doubles-halves:half-2',
+      'mental-math.doubles-halves:double-2',
+      'mental-math.doubles-halves:half-4',
+    ]);
+    expect(facts.groups!.slice(0, 2).map((group) => group.id)).toEqual(['doubles', 'halves']);
+  });
+
+  it('every question of the new levels is a fact', () => {
+    for (let level = 4; level < DOUBLES_HALVES_LEVELS; level++) {
+      for (let seed = 0; seed < 200; seed++) {
+        const exercise = generateDoubleHalf(new Rng(seed), level);
+        expect(facts.of(exercise), exercise.statement).not.toBeNull();
+      }
+    }
+  });
+
+  it('halves an odd number of tens or hundreds by parts', () => {
+    const half = (value: number) => doubleHalf('half', value, 7);
+    expect(doubleHalfHint(half(130), 1)).toBe('Coupe 130 en 120 et 10, puis prends leurs moitiés.');
+    expect(doubleHalfHint(half(130), 2)).toBe(
+      'Moitié de 120 : 60. Moitié de 10 : 5.\n60 + 5 = 65.',
+    );
+    expect(doubleHalfHint(half(1100), 2)).toBe(
+      'Moitié de 1\u202f000 : 500. Moitié de 100 : 50.\n500 + 50 = 550.',
+    );
+    expect(doubleHalfHint(half(800), 2)).toBe('400 + 400 = 800, donc la moitié de 800 est 400.');
+    expect(doubleHalf('half', 1200, 7).statement).toBe('La moitié de 1\u202f200');
+    expect(doubleHalf('double', 600, 6).input).toEqual({
+      kind: 'keypad',
+      maxDigits: 4,
+      inline: true,
+    });
+  });
+});
 
 checkLevels<TimesTenExercise>('multiplier par 10 et par 100', generateTimesTen, TIMES_TEN_LEVELS, [
   ({ value, factorFirst, statement }) =>

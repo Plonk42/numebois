@@ -245,9 +245,20 @@ export interface DoubleHalfExercise extends Exercise {
  * 0. double of 1 to 10;
  * 1. half of an even number up to 20;
  * 2. double of 11 to 44, without carry;
- * 3. half of 20 to 88 with even tens and units.
+ * 3. half of 20 to 88 with even tens and units;
+ * 4. double of 11 to 20 (#182, the CE2 facts from here);
+ * 5. half of an even number from 22 to 40;
+ * 6. double of 25, 35… 95, or of 100 to 600;
+ * 7. half of a number of tens from 30 to 150, or of hundreds from 200 to 1 200.
  */
-export const DOUBLES_HALVES_LEVELS = 4;
+export const DOUBLES_HALVES_LEVELS = 8;
+
+const range = (from: number, to: number, step: number) =>
+  Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
+/** Doubles of the CE2 to know by heart (#182), beyond those up to 20. */
+export const ROUND_DOUBLES = [...range(25, 95, 10), ...range(100, 600, 100)];
+/** Halves of the CE2 to know by heart (#182), beyond those up to 40. */
+export const ROUND_HALVES = [...range(50, 150, 10), ...range(200, 1200, 100)];
 
 export function generateDoubleHalf(rng: Rng, level: number): DoubleHalfExercise {
   let kind: DoubleHalfExercise['kind'] = 'double';
@@ -269,6 +280,20 @@ export function generateDoubleHalf(rng: Rng, level: number): DoubleHalfExercise 
       kind = 'half';
       value = rng.pick([20, 40, 60, 80]) + 2 * rng.int(0, 4);
       break;
+    case 4:
+      value = rng.int(11, 20);
+      break;
+    case 5:
+      kind = 'half';
+      value = 2 * rng.int(11, 20);
+      break;
+    case 6:
+      value = rng.pick(ROUND_DOUBLES);
+      break;
+    case 7:
+      kind = 'half';
+      value = rng.pick([30, 40, ...ROUND_HALVES]);
+      break;
     default:
       throw levelError(level);
   }
@@ -280,13 +305,15 @@ export function doubleHalf(
   value: number,
   level: number,
 ): DoubleHalfExercise {
+  const answer = String(kind === 'double' ? 2 * value : value / 2);
+  const shown = formatNumber(value);
   return {
     skill: DOUBLES_HALVES,
     level,
     instruction: CALCULATE,
-    statement: kind === 'double' ? `Le double de ${value}` : `La moitié de ${value}`,
-    input: { kind: 'keypad', maxDigits: 3, inline: true },
-    answer: String(kind === 'double' ? 2 * value : value / 2),
+    statement: kind === 'double' ? `Le double de ${shown}` : `La moitié de ${shown}`,
+    input: { kind: 'keypad', maxDigits: Math.max(3, answer.length), inline: true },
+    answer,
     kind,
     value,
   };

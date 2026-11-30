@@ -10,6 +10,7 @@ import {
   sums,
   timesFourEight,
   timesTen,
+  usualProducts,
 } from './skills';
 
 export const mentalMath = defineDomain({
@@ -25,6 +26,7 @@ export const mentalMath = defineDomain({
     timesTen,
     timesFourEight,
     multiply,
+    usualProducts,
   ],
   lessons: [BY_TEN],
 });
