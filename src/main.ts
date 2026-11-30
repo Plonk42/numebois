@@ -13,8 +13,18 @@ import {
 } from './scene/description';
 import { mountDebugPanel } from './scene/debug';
 import { parseAlbum, type ParsedAlbum } from './save/album';
-import { parseSave, practiceSave } from './save/save';
-import { persistStorage, readAlbum, readSave, writeAlbum, writeSave } from './save/store';
+import { versionOf } from './save/migrations';
+import { parseSave, practiceSave, SAVE_SCHEMA_VERSION } from './save/save';
+import {
+  ALBUM_KEY,
+  keepOriginal,
+  persistStorage,
+  readAlbum,
+  readSave,
+  SAVE_KEY,
+  writeAlbum,
+  writeSave,
+} from './save/store';
 import { mountSandboxPanel, sandboxForm } from './ui/debug';
 import { mountGame, type GameDebug, type GameProbe } from './ui/game';
 
@@ -49,6 +59,13 @@ const params = new URLSearchParams(window.location.search);
 const app = new SceneApp(canvas, params, import.meta.env.BASE_URL);
 const randomSeed = () => Math.floor(Math.random() * 1_000_000);
 
+/** Upgraded in memory: the original of an older version stays beside, before the game writes. */
+function keepIfOlder(key: string, json: string | undefined, read: boolean): void {
+  if (json === undefined || !read) return;
+  const version = versionOf(json);
+  if (version !== null && version < SAVE_SCHEMA_VERSION) void keepOriginal(key, json, version);
+}
+
 // `?scene` (captures) and `?debug` show the landscape alone, as the address describes it.
 // `?sandbox` plays without the save, on the painting of the address, with the reserve given.
 let game: GameProbe | null = null;
@@ -74,6 +91,8 @@ const ready = sceneOnly
         const saved = json === undefined || unsaved ? null : parseSave(json, skills);
         const album: ParsedAlbum =
           albumJson === undefined || unsaved ? { ok: true, entries: [] } : parseAlbum(albumJson);
+        keepIfOlder(SAVE_KEY, json, saved?.ok === true);
+        keepIfOlder(ALBUM_KEY, albumJson, album.ok);
         // The painting in progress, or a new one (`?seed=`, `?season=` and `?biome=` choose it).
         const asked = parseDescription(params);
         if (sandbox) {

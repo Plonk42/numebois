@@ -42,8 +42,7 @@ Les specs Playwright tournent avec le paysage arrêté pendant les questions (`s
 - Les actions suivantes demandent l'accord explicite du propriétaire :
   - la fermeture d'un jalon ;
   - l'ajout d'un nouveau pack d'assets ;
-  - la validation d'un nouveau décor ;
-  - la déclaration « l'enfant joue pour de vrai ».
+  - la validation d'un nouveau décor.
 
 ## CI et déploiement
 
@@ -110,11 +109,13 @@ Dans Copilot Chat :
 
 La progression de l'enfant et son Album sont précieux : les perdre serait très démotivant.
 
-- **Tant que le propriétaire n'a pas déclaré « l'enfant joue pour de vrai »** (à noter, avec sa date, dans la décision « Sauvegarde » du plan), le format de sauvegarde peut changer librement.
-- **Ensuite,** toute sauvegarde écrite par une version publiée doit s'ouvrir avec le même sens. On préfère les ajouts compatibles, qui ne demandent pas de changer de version (nouvelle notion, nouveau décor, nouveau champ facultatif). Un changement incompatible passe par la route risquée et apporte, dans la même PR :
+- **L'enfant joue pour de vrai depuis le 2026-11-30**, avec la version 6 du format (`OLDEST_SAVE_SCHEMA_VERSION`) : plus aucun changement ne doit casser une sauvegarde ou un Album écrits depuis. Les versions antérieures à la 6 ne sont pas prises en charge.
+- On préfère les ajouts compatibles, qui ne changent pas de version : nouvelle notion, nouveau décor, nouveau champ facultatif (absent = valeur par défaut).
+- Le sens aussi est stable : une notion, un fait, un groupe, une astuce, un décor, un animal ou un élément rare publiés ne sont jamais renommés ; on n'insère ni ne retire de niveau dans une notion publiée (on en ajoute à la fin) ; une graine garde ses emplacements (nombre, ordre). Sinon, c'est un changement incompatible.
+- Un changement incompatible passe par la route risquée et apporte, dans la même PR :
   - `SAVE_SCHEMA_VERSION` incrémenté ;
-  - l'étape de mise à niveau depuis la version précédente dans `src/save/migrations.ts`, une fonction pure qui ne supprime ni ne réinterprète jamais une valeur ;
-  - une fixture figée `tests/fixtures/saves/schema-N.json`, générée avec des données représentatives (tableau en cours, Album, faits). Ne jamais modifier une fixture existante : les tests ouvrent chacune d'elles.
-- La mise à niveau se fait en mémoire au chargement. La sauvegarde d'origine est conservée à côté jusqu'à la prochaine écriture réussie, et un export JSON est proposé avant toute mise à niveau.
+  - l'étape de mise à niveau depuis la version précédente dans `src/save/migrations.ts` (`SAVE_STEPS`, et `ALBUM_STEPS` si l'Album change), une fonction pure qui ne supprime ni ne réinterprète jamais une valeur ;
+  - la fixture figée de la nouvelle version, `npx tsx scripts/save-fixture.ts` (à compléter avec les nouvelles données). Ne jamais modifier une fixture existante : `tests/unit/old-saves.test.ts` et `tests/e2e/save.spec.ts` ouvrent chacune d'elles et vérifient que rien n'est perdu.
+- La mise à niveau se fait automatiquement en mémoire au chargement ; l'original est gardé à côté dans IndexedDB (`numebois:save:vN`, `numebois:album:vN`), jamais effacé.
 - Une sauvegarde illisible (trop ancienne, plus récente ou invalide) est refusée avec une raison claire, et laissée intacte.
 - Indiquer tout impact sur les données dans la ligne **Impact sur les données** de la PR.

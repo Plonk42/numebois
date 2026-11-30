@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { current, driver, startTrail } from './helpers';
+import { readdirSync, readFileSync } from 'node:fs';
+import { SAVE_SCHEMA_VERSION } from '../../src/save/save';
+import { current, driver, reserveLabel as fullReserveLabel, startTrail } from './helpers';
 
 async function answerRight(page: Page) {
   const exercise = await current(page);
@@ -136,3 +138,74 @@ test('la progression et la réserve survivent au rechargement ; export et import
   await expect(reserve).toHaveAttribute('aria-label', reserveLabel(2));
   expect(errors).toEqual([]);
 });
+
+/** Everything in the game's IndexedDB store, by key. */
+const stored = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<Record<string, string>>((resolve, reject) => {
+        const request = indexedDB.open('numebois', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('kv');
+        request.onsuccess = () => {
+          const store = request.result.transaction('kv').objectStore('kv');
+          const keys = store.getAllKeys();
+          const values = store.getAll();
+          values.onsuccess = () =>
+            resolve(Object.fromEntries(keys.result.map((k, i) => [String(k), values.result[i]])));
+          values.onerror = () => reject(new Error('lecture impossible'));
+        };
+      }),
+  );
+
+const FIXTURES = new URL('../fixtures/saves/', import.meta.url);
+for (const file of readdirSync(FIXTURES).filter((f) => /^schema-\d+\.json$/.test(f))) {
+  test(`la sauvegarde et l'Album de ${file} s'ouvrent et le jeu continue`, async ({ page }) => {
+    const { album, ...save } = JSON.parse(readFileSync(new URL(file, FIXTURES), 'utf8')) as {
+      album: unknown[];
+      version: number;
+      leaves: number;
+      seeds: number;
+      savedAt: string;
+    };
+    await page.goto('./?seed=3');
+    await page.evaluate(() => window.__numebois!.ready);
+    await page.evaluate(
+      ([saveJson, albumJson]) =>
+        new Promise<void>((resolve, reject) => {
+          const request = indexedDB.open('numebois', 1);
+          request.onsuccess = () => {
+            const transaction = request.result.transaction('kv', 'readwrite');
+            transaction.objectStore('kv').put(saveJson, 'numebois:save');
+            transaction.objectStore('kv').put(albumJson, 'numebois:album');
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(new Error('écriture impossible'));
+          };
+        }),
+      [JSON.stringify(save), JSON.stringify({ version: save.version, entries: album })],
+    );
+    await page.reload();
+    await page.evaluate(() => window.__numebois!.ready);
+    // The first name comes from the save; the reserve and the Album are there.
+    await expect(page.locator('#naming')).toHaveCount(0);
+    await expect(page.locator('#reserve')).toHaveAttribute(
+      'aria-label',
+      fullReserveLabel(save.leaves, save.seeds),
+    );
+    await expect(page.locator('#album-button')).toHaveCount(1);
+
+    // The game writes the save upgraded; the original of an older version stays beside.
+    await startTrail(page);
+    await answerRight(page);
+    await expect
+      .poll(async () => JSON.parse((await stored(page))['numebois:save']).savedAt)
+      .not.toBe(save.savedAt);
+    const kept = await stored(page);
+    expect(JSON.parse(kept['numebois:save']).version).toBe(SAVE_SCHEMA_VERSION);
+    const copy = `numebois:save:v${save.version}`;
+    if (save.version < SAVE_SCHEMA_VERSION) {
+      expect(kept[copy]).toBe(JSON.stringify(save));
+    } else {
+      expect(kept[copy]).toBeUndefined();
+    }
+  });
+}

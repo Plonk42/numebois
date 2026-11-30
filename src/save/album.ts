@@ -1,5 +1,6 @@
 import type { FactId, Skill, SkillId } from '../core/types';
 import { isComplete, readDescription, type SceneDescription } from '../scene/description';
+import { OLDEST_SAVE_SCHEMA_VERSION, upgradeAlbum } from './migrations';
 import { isJournal, parseSave, SAVE_SCHEMA_VERSION, type PaintingJournal } from './save';
 
 /** A painting of the Album (#34): complete, framed, kept with what was learnt meanwhile. */
@@ -60,10 +61,14 @@ export function parseAlbum(json: string): ParsedAlbum {
     return { ok: false, reason: 'L’Album n’a pas pu être lu.' };
   }
   const { version, entries } = (value ?? {}) as { version?: unknown; entries?: unknown };
-  if (version !== SAVE_SCHEMA_VERSION) {
+  if (
+    !Number.isInteger(version) ||
+    (version as number) < OLDEST_SAVE_SCHEMA_VERSION ||
+    (version as number) > SAVE_SCHEMA_VERSION
+  ) {
     return { ok: false, reason: 'Album d’une autre version du jeu.' };
   }
-  const read = readEntries(entries);
+  const read = readEntries(upgradeAlbum(entries, version as number, SAVE_SCHEMA_VERSION));
   return read ? { ok: true, entries: read } : { ok: false, reason: 'Album abîmé.' };
 }
 
@@ -89,8 +94,8 @@ export function importFile(
 ): { ok: true; save: string; album: string } | { ok: false; reason: string } {
   const parsed = parseSave(text, skills);
   if (!parsed.ok) return parsed;
-  const { album, ...save } = JSON.parse(text) as { album?: unknown };
-  const entries = readEntries(album);
+  const { album, ...save } = JSON.parse(text) as { album?: unknown; version: number };
+  const entries = readEntries(upgradeAlbum(album, save.version, SAVE_SCHEMA_VERSION));
   if (!entries) return { ok: false, reason: 'Album abîmé.' };
   return { ok: true, save: JSON.stringify(save), album: serializeAlbum(entries) };
 }
