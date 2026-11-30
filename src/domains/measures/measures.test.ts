@@ -64,6 +64,9 @@ describe('l’indice après une mesure fausse (#167)', () => {
 
   it('names a ruler laid wrong', () => {
     expect(hint('98', at(3, 42))).toContain('n’est sur aucun bout');
+    // No magnet (#213): a 0 laid by the finger a little off the end.
+    expect(hint('99', at(21.5, 20.8))).toContain('tout près du bout');
+    expect(hint('15', at(20.3, 20.2))).toContain('Les petits traits sont bons');
     // The edge of the body, 6 mm before the 0, on the start.
     expect(hint('99', at(26, 20))).toContain('Le bord de la règle n’est pas le 0');
     expect(hint('99', at(20, 20, 20))).toContain('Tourne la règle');

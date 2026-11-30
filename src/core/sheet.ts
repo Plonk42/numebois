@@ -27,6 +27,10 @@ export const RULER_BEFORE_MM = 6;
 export const DRAWING_AREA = { top: 6, bottom: 34, left: 10, right: 155 };
 /** The ruler at rest, its 0 under the drawing area. */
 export const RULER_REST_Y = 42;
+/** The 0 of the ruler this close to an end (mm) is near it: its edge turns onto the segment. */
+export const ZERO_NEAR_END_MM = 3;
+/** The ruler turned this close to a segment (degrees) lies along it, and is laid on it. */
+export const ALONG_DEGREES = 3;
 
 export function segmentLength({ from, to }: Segment): number {
   return Math.hypot(to.x - from.x, to.y - from.y);

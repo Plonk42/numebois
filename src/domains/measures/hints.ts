@@ -1,15 +1,19 @@
-import { RULER_BEFORE_MM, type Point, type Pose } from '../../core/sheet';
+import {
+  ALONG_DEGREES,
+  RULER_BEFORE_MM,
+  ZERO_NEAR_END_MM,
+  type Point,
+  type Pose,
+} from '../../core/sheet';
 import type { Tried } from '../../core/types';
 import { triedNumber } from '../../core/validate';
 import type { GaugeExercise } from './gauges';
 import type { DrawExercise, MeasureExercise } from './generators';
 
-/** The 0 of the ruler jumps onto an end when close: this close, it is on it (mm). */
+/** The 0 of the ruler this close to an end is on it (mm): the other end is read right. */
 const ZERO_ON_END_MM = 0.5;
 /** The edge of the ruler (its body before the 0) this close to an end is laid on it (mm). */
 const EDGE_ON_END_MM = 2.5;
-/** The ruler turned this far from the segment (degrees) is not along it. */
-const ALONG_DEGREES = 3;
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -27,13 +31,16 @@ function rulerSlip({ input }: MeasureExercise, ruler: Pose): string | null {
     if ([from, to].some((end) => distance(end, edge) <= EDGE_ON_END_MM)) {
       return 'Le bord de la règle n’est pas le 0.\nPose le trait du 0 sur un bout.';
     }
+    if ([from, to].some((end) => distance(end, ruler) <= ZERO_NEAR_END_MM)) {
+      return 'Ton 0 est tout près du bout.\nGlisse-le juste sur le bout.';
+    }
     return 'Le 0 de la règle n’est sur aucun bout.\nGlisse-le sur un bout du segment.';
   }
   const other = zero === from ? to : from;
   const along = (Math.atan2(other.y - zero.y, other.x - zero.x) * 180) / Math.PI;
   const gap = Math.abs(((along - ruler.angle + 540) % 360) - 180);
   if (gap > ALONG_DEGREES) {
-    return 'Ton 0 est bien posé.\nTourne la règle avec son rond, le long du segment.';
+    return 'Ton 0 est bien posé.\nTourne la règle avec deux doigts, le long du segment.';
   }
   return null;
 }
@@ -94,12 +101,15 @@ export function measureHint(exercise: MeasureExercise, attempt: 1 | 2, tried?: T
       (tried && /^\d+$/.test(tried.answer) && readingSlip(exercise, Number(tried.answer)));
     if (slip) return slip;
     if (lengths.length > 1) return 'Mesure chaque segment, puis ajoute les longueurs.';
-    const zero = level === 3 ? 'Tourne la règle avec son rond : le 0' : 'Le 0 de la règle';
+    const lay =
+      level === 3
+        ? 'Le 0 sur un bout, puis tourne la règle avec deux doigts.'
+        : 'Le 0 de la règle sur un bout.';
     const read =
       unit === 'cm'
         ? 'Lis le trait de l’autre bout.'
         : 'Lis les cm, puis compte les petits traits.';
-    return `${zero} sur un bout.\n${read}`;
+    return `${lay}\n${read}`;
   }
   if (lengths.length > 1) {
     const cm = lengths.map((n) => n / 10);
