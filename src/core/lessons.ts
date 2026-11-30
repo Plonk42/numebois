@@ -21,13 +21,13 @@ export interface LessonState {
 }
 
 /**
- * The astuce of a notion at its level: the first one not seen yet, or else the first one. An
- * astuce for higher levels (`fromLevel`) waits for them.
+ * The astuce of a notion at its level: the first one not seen yet, or else the first one, those
+ * of the highest levels reached first. An astuce for higher levels (`fromLevel`) waits for them.
  */
 function lessonOf(skill: SkillId, { lessons, seen }: LessonState, level: number): Lesson | null {
-  const own = lessons.filter(
-    (lesson) => lesson.skill === skill && (lesson.fromLevel ?? 0) <= level,
-  );
+  const own = lessons
+    .filter((lesson) => lesson.skill === skill && (lesson.fromLevel ?? 0) <= level)
+    .sort((a, b) => (b.fromLevel ?? 0) - (a.fromLevel ?? 0));
   return own.find((lesson) => !seen.has(lesson.id)) ?? own[0] ?? null;
 }
 

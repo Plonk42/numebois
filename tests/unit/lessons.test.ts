@@ -72,6 +72,9 @@ describe('astuces au bon moment (#51)', () => {
     const at = (level: number) => ({ ...answered(false, false, false), level });
     expect(lessonAfter('d.a', at(2), states([FIRST]))?.lesson).toBe(FIRST);
     expect(lessonAfter('d.a', at(6), states([FIRST]))?.lesson).toBe(LATER);
+    // At its levels, the astuce of the higher levels first, even both seen.
+    expect(lessonAfter('d.a', at(6), states([]))?.lesson).toBe(LATER);
+    expect(lessonAfter('d.a', at(6), states([FIRST, LATER]))?.lesson).toBe(LATER);
     expect(lessonBefore('d.a', undefined, states([FIRST]))).toBeNull();
   });
 
