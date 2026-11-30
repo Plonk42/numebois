@@ -28,11 +28,14 @@ export function blooms(group: FactGroup, facts: ReadonlyMap<FactId, FactProgress
   return group.facts.every((fact) => isKnown(facts.get(fact)));
 }
 
-/** The tuft of a fact, by days: a bud, then bigger each day it came at once. */
-const TUFT = [22, 32, 42, 54];
+/**
+ * The tuft of a fact, by days (#215): a bud, two little leaves, a light tuft, then a dark tuft in
+ * flower once known by heart; fruits once the whole branch is.
+ */
+const TUFT = [20, 36, 44, 56];
 const BLOOM_TUFT = 58;
 
-/** A fact's tuft on its little twig; flowers once its whole branch is known. */
+/** A fact's tuft on its little twig. */
 function FactTuft({
   days,
   bloom,
@@ -48,10 +51,9 @@ function FactTuft({
 }) {
   const size = (bloom ? BLOOM_TUFT : TUFT[days]) * scale;
   if (!sprites) return <circle class="tuft" r={size * 0.4} />;
-  let set = sprites.grown;
-  if (bloom) set = sprites.bloom;
-  else if (days === 0) set = sprites.bud;
-  else if (days === 1) set = sprites.young;
+  const set = bloom
+    ? sprites.fruit
+    : [sprites.bud, sprites.sprout, sprites.young, sprites.flowered][days];
   return (
     <image href={set[turn % set.length]} x={-size / 2} y={-size / 2} width={size} height={size} />
   );
@@ -111,7 +113,7 @@ function Label({ name, x, y, tilt = 0, bloom, gift, side, sprites }: LabelProps)
     <g class="plank" transform={`translate(${x} ${y}) rotate(${tilt})`}>
       {sprites ? (
         <image
-          href={bloom ? sprites.labelBloom : sprites.label}
+          href={bloom ? sprites.labelFruit : sprites.label}
           x={-width / 2}
           y={-height / 2}
           width={width}
@@ -175,7 +177,7 @@ interface Props {
 
 /**
  * The tree of what is known by heart (#130, #151): a branch per group of facts, a tuft per fact
- * on a little twig of its own, that grows as the fact comes at once; a complete branch blooms.
+ * on a little twig of its own, that grows as the fact comes at once; a complete branch bears fruit.
  * A touch on a branch picks it.
  */
 export function FactTree({ skill, facts, glow, day, art, onPick }: Props) {
@@ -335,7 +337,7 @@ export function FactBranch({ group, facts, today, art }: FactBranchProps) {
               </g>
               {grew && (
                 <g class="drop" style={style}>
-                  <FactTuft days={1} bloom={false} turn={j} sprites={sprites} scale={BIG * 0.8} />
+                  <FactTuft days={2} bloom={false} turn={j} sprites={sprites} scale={BIG * 0.6} />
                 </g>
               )}
             </g>

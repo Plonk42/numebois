@@ -16,14 +16,18 @@ export interface WoodPiece {
   rough: number;
 }
 
-/** The tufts a fact grows, a few turns of each, and the tufts that carry the names. */
+/**
+ * The tufts a fact grows (#215), a few turns of each: bud, sprout, young, in flower once known,
+ * with fruits once its whole branch is; and the tufts that carry the names.
+ */
 export interface TuftSprites {
   bud: string[];
+  sprout: string[];
   young: string[];
-  grown: string[];
-  bloom: string[];
+  flowered: string[];
+  fruit: string[];
   label: string;
-  labelBloom: string;
+  labelFruit: string;
 }
 
 /** Seen a little from above, like the painting. */
@@ -219,32 +223,18 @@ export function factTreeWood(
   }
 }
 
-/** Little flowers on the front of a tuft `width` wide, away from the middle if `rim`. */
-function flowers(
-  kit: Kit,
-  group: THREE.Object3D,
-  width: number,
-  height: number,
-  rim: boolean,
-): void {
+/** Little flowers on the front of a tuft `width` wide. */
+function flowers(kit: Kit, group: THREE.Object3D, width: number, height: number): void {
   const petal = [kit.flat('PetalWhite', 0.2), kit.flat('PetalPink', 0.2)];
   const heart = kit.flat('PetalYellow', 0.3);
   const ball = kit.own(new THREE.IcosahedronGeometry(1, 0));
-  const spots = rim
-    ? [
-        [-0.36, 0.1],
-        [0.34, 0.14],
-        [-0.26, -0.2],
-        [0.28, -0.18],
-        [0.02, 0.26],
-      ]
-    : [
-        [-0.25, 0.22],
-        [0.22, 0.3],
-        [0.3, -0.12],
-        [-0.28, -0.18],
-        [0.0, -0.02],
-      ];
+  const spots = [
+    [-0.25, 0.22],
+    [0.22, 0.3],
+    [0.3, -0.12],
+    [-0.28, -0.18],
+    [0.0, -0.02],
+  ];
   for (const [i, [sx, sy]] of spots.entries()) {
     const flower = new THREE.Group();
     const r = width * 0.05;
@@ -262,6 +252,36 @@ function flowers(
     flower.position.set(sx * width, sy * height, width * 0.5);
     flower.rotation.x = -PITCH;
     group.add(flower);
+  }
+}
+
+/** Red fruits on the front of a tuft `width` wide, around the middle if `rim`. */
+function fruits(
+  kit: Kit,
+  group: THREE.Object3D,
+  width: number,
+  height: number,
+  rim: boolean,
+): void {
+  const skin = kit.flat('PetalRed', 0.35);
+  const ball = kit.own(new THREE.IcosahedronGeometry(1, 1));
+  const spots = rim
+    ? [
+        [-0.38, -0.05, 0.06],
+        [0.36, 0.0, 0.06],
+        [-0.2, -0.3, 0.055],
+        [0.22, -0.3, 0.055],
+      ]
+    : [
+        [-0.22, -0.12, 0.13],
+        [0.2, -0.04, 0.12],
+        [0.0, -0.3, 0.12],
+      ];
+  for (const [sx, sy, r] of spots) {
+    const fruit = new THREE.Mesh(ball, skin);
+    fruit.scale.setScalar(r * width);
+    fruit.position.set(sx * width, sy * height, width * 0.45);
+    group.add(fruit);
   }
 }
 
@@ -283,36 +303,57 @@ export function factTreeTufts(stage: Stage, assets: AssetLibrary): TuftSprites {
       return url;
     };
     const turns = [0.3, 1.9, 3.7];
-    const tuft = (name: ModelName, swatch: SwatchName, yaw: number, bloom: boolean) => {
+    const tuft = (
+      name: ModelName,
+      swatch: SwatchName,
+      yaw: number,
+      dress?: 'flowers' | 'fruits',
+    ) => {
       const group = new THREE.Group();
       const mesh = kit.model(name, 1, swatch);
       mesh.rotation.y = yaw;
       group.add(mesh);
-      if (bloom) flowers(kit, group, 1, 0.78, false);
+      if (dress === 'flowers') flowers(kit, group, 1, 0.78);
+      if (dress === 'fruits') fruits(kit, group, 1, 1, false);
       return group;
     };
     const square = (object: THREE.Object3D) => draw(object, 1.12, 1.12, [72, 72]);
     const bud = (yaw: number) => {
-      const group = tuft('Tuft_RoundSmall', 'Spring', yaw, false);
+      const group = tuft('Tuft_RoundSmall', 'Spring', yaw);
       group.scale.set(0.62, 0.95, 0.62);
       return square(group);
     };
-    const label = (bloom: boolean) => {
+    const label = (fruit: boolean) => {
       const group = new THREE.Group();
+      const stretched = new THREE.Group();
       const mesh = kit.model('Tuft_Round', 1, 'Spring');
       mesh.rotation.y = 0.8;
-      group.add(mesh);
-      group.scale.set(1.5, 0.95, 1);
-      if (bloom) flowers(kit, group, 1, 0.78, true);
+      stretched.add(mesh);
+      stretched.scale.set(1.5, 0.95, 1);
+      group.add(stretched);
+      if (fruit) fruits(kit, group, 1.5, 0.74, true);
       return draw(group, 1.7, 1.1, [170, 110]);
+    };
+    // Two little leaves in a V.
+    const sprout = (yaw: number) => {
+      const group = new THREE.Group();
+      for (const side of [-1, 1]) {
+        const leaf = kit.model('Tuft_RoundSmall', 0.7, 'Spring');
+        leaf.scale.multiply(new THREE.Vector3(1, 0.75, 0.8));
+        leaf.rotation.set(0, yaw, side * -0.5);
+        leaf.position.set(side * 0.26, 0.02, 0);
+        group.add(leaf);
+      }
+      return square(group);
     };
     return {
       bud: turns.map(bud),
-      young: turns.map((yaw) => square(tuft('Tuft_Round', 'Spring', yaw, false))),
-      grown: turns.map((yaw) => square(tuft('Tuft_Round', 'Summer', yaw, false))),
-      bloom: turns.map((yaw) => square(tuft('Tuft_Round', 'Summer', yaw, true))),
+      sprout: turns.map(sprout),
+      young: turns.map((yaw) => square(tuft('Tuft_Round', 'Spring', yaw))),
+      flowered: turns.map((yaw) => square(tuft('Tuft_Round', 'Summer', yaw, 'flowers'))),
+      fruit: turns.map((yaw) => square(tuft('Tuft_Round', 'Summer', yaw, 'fruits'))),
       label: label(false),
-      labelBloom: label(true),
+      labelFruit: label(true),
     };
   } finally {
     kit.dispose();

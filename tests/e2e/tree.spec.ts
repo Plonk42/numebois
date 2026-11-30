@@ -10,7 +10,7 @@ const fact = (id: string, days: number[]) => ({
   times: [2000],
 });
 
-test('l’arbre de la rafale : une branche par table, une feuille par fait, la table complète fleurit, une branche lance la rafale (#130)', async ({
+test('l’arbre de la rafale : une branche par table, une feuille par fait, la table complète porte ses fruits, une branche lance la rafale (#130, #215)', async ({
   page,
 }) => {
   test.setTimeout(120_000);
