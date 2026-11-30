@@ -320,8 +320,6 @@ const NIGHT_LIGHT: SeasonLight = {
   sunIntensity: 0.45,
   hemisphereIntensity: 0.72,
 };
-/** Fireflies at night, whatever the stage (outside winter). */
-const NIGHT_FIREFLIES = 0.7;
 /** The colours fade under the moon; the shadows soften. */
 const NIGHT_VEIL = 0.45;
 const NIGHT_SHADOW = { strength: 0.45, blur: 7 };
@@ -365,7 +363,7 @@ export function ambienceFor(
     pollen: LIFE.pollen[stage],
     butterflies: LIFE.butterflies[stage],
     fallingLeaves: LIFE.fallingLeaves[stage],
-    fireflies: rares.includes('fireflies') ? 1 : 0,
+    fireflies: night && season !== 'winter' && rares.includes('fireflies') ? 1 : 0,
     birds: LIFE.birds[stage],
     sunRays: LIFE.sunRays[stage],
     sparkle: LIFE.sparkle[stage],
@@ -433,10 +431,7 @@ export function ambienceFor(
     a.birds = 0;
     a.sunRays = 0;
     a.rainbow = 0;
-    if (season !== 'winter') {
-      a.pollen *= 0.3;
-      a.fireflies = Math.max(a.fireflies, NIGHT_FIREFLIES);
-    }
+    if (season !== 'winter') a.pollen *= 0.3;
     // The birds sleep: crickets, the tawny owl and the water.
     sound.wind *= 0.8;
     sound.birds = 0;

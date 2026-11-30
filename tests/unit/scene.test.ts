@@ -137,7 +137,7 @@ describe('scene description', () => {
       seed: 12,
       elements: demoElements(12, 0.5),
       animals: ['Donkey'],
-      rares: ['fireflies'],
+      rares: [],
     });
     const fallback = parseDescription(
       new URLSearchParams('biome=jungle&stage=12&season=monsoon&seed=x'),
@@ -706,7 +706,14 @@ describe('slots and grand moments', () => {
         const bought = ambienceFor(stage, 'summer', BIOMES[biome], false, [rare]);
         const terrain = BIOMES[biome].terrain(3, stage, [rare]);
         if (rare === 'fireflies') {
-          expect([without.fireflies, bought.fireflies], label).toEqual([0, 1]);
+          // Only at night, outside winter (#210).
+          const night = ambienceFor(stage, 'summer', BIOMES[biome], true, [rare]);
+          const winter = ambienceFor(stage, 'winter', BIOMES[biome], true, [rare]);
+          const dark = ambienceFor(stage, 'summer', BIOMES[biome], true);
+          expect(
+            [without, bought, night, winter, dark].map((a) => a.fireflies),
+            label,
+          ).toEqual([0, 0, 1, 0, 0]);
         } else if (rare === 'rainbow') {
           expect([without.rainbow, bought.rainbow], label).toEqual([0, 1]);
           // Over the widest fall landing in water: there must be one.
@@ -773,7 +780,8 @@ describe('slots and grand moments', () => {
       expect(night.shadow.strength).toBeLessThan(day.shadow.strength);
       expect(night.shadow.blur).toBeGreaterThan(day.shadow.blur);
       expect([night.butterflies, night.birds, night.sunRays, night.rainbow]).toEqual([0, 0, 0, 0]);
-      if (season !== 'winter') expect(night.fireflies).toBeGreaterThan(0);
+      // No fireflies until bought (#210).
+      expect(night.fireflies).toBe(0);
       expect(night.sound.songs + night.sound.birds + night.sound.cuckoo).toBe(0);
       expect(night.sound.owl).toBeGreaterThan(0);
     }

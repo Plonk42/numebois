@@ -79,8 +79,13 @@ export function shopItems(description: SceneDescription): ShopItem[] {
       elementsToGo: Math.max(0, ELEMENTS_AT_STAGE[NIGHT_STAGE] - placed),
     });
   }
+  // The fireflies, only once their night can show them, outside winter (#210).
+  const fireflies = description.night !== 'none' && description.season !== 'winter';
   const rare = RARE_OFFERS[description.biome].find(
-    (offer) => offer.stage <= description.stage && !description.rares.includes(offer.rare),
+    (offer) =>
+      offer.stage <= description.stage &&
+      !description.rares.includes(offer.rare) &&
+      (offer.rare !== 'fireflies' || fireflies),
   );
   if (rare) {
     items.push({

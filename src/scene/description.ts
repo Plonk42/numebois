@@ -105,26 +105,27 @@ export const GRAND_RARES: readonly RareName[] = ['beavers', 'windmill', 'balloon
 
 /**
  * The rare elements of each décor, each open from a stage: the rainbow needs a fall landing
- * in water, the beavers their dry hollow, dug at 7.
+ * in water, the beavers their dry hollow, dug at 7. The fireflies glow only at night: they
+ * wait for the night of the painting (#210).
  */
 export const RARE_OFFERS: Record<BiomeId, readonly { rare: RareName; stage: Stage }[]> = {
   clearing: [
-    { rare: 'fireflies', stage: 4 },
+    { rare: 'fireflies', stage: NIGHT_STAGE },
     { rare: 'rainbow', stage: 6 },
     { rare: 'beavers', stage: 7 },
   ],
   orchard: [
-    { rare: 'fireflies', stage: 4 },
+    { rare: 'fireflies', stage: NIGHT_STAGE },
     { rare: 'rainbow', stage: 6 },
     { rare: 'windmill', stage: 8 },
   ],
   sky: [
-    { rare: 'fireflies', stage: 4 },
+    { rare: 'fireflies', stage: NIGHT_STAGE },
     { rare: 'rainbow', stage: 8 },
     { rare: 'balloon', stage: 8 },
   ],
   mountain: [
-    { rare: 'fireflies', stage: 4 },
+    { rare: 'fireflies', stage: NIGHT_STAGE },
     { rare: 'rainbow', stage: 6 },
     { rare: 'cablecar', stage: 8 },
   ],

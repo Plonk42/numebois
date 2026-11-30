@@ -189,10 +189,20 @@ describe('boutique de la forêt', () => {
   it('sells the rare elements once open, one at a time, in golden seeds (#46)', () => {
     const rares = (placed: number, bought: SceneDescription['rares']) =>
       names(painting(placed, demoAnimals('clearing', LAST_STAGE), SEASONS, 'owned', bought));
-    // A surprise: nothing shows before the fireflies open at stage 4.
-    expect(rares(ELEMENTS_AT_STAGE[3], [])).toEqual(['element']);
-    expect(rares(ELEMENTS_AT_STAGE[4], [])).toEqual(['element', 'fireflies']);
+    // A surprise: nothing shows before the fireflies open with the night, at stage 5.
+    expect(rares(ELEMENTS_AT_STAGE[4], [])).toEqual(['element']);
+    expect(rares(ELEMENTS_AT_STAGE[5], [])).toEqual(['element', 'fireflies']);
     expect(rares(ELEMENTS_AT_STAGE[6], [])).toEqual(['element', 'fireflies']);
+    // They glow only at night, outside winter: not on sale before the night, nor in winter (#210).
+    const open = painting(
+      ELEMENTS_AT_STAGE[6],
+      demoAnimals('clearing', LAST_STAGE),
+      SEASONS,
+      'none',
+      [],
+    );
+    expect(names(open)).toEqual(['element', 'night', 'rainbow']);
+    expect(names({ ...open, night: 'owned', season: 'winter' })).toEqual(['element', 'rainbow']);
     expect(rares(ELEMENTS_AT_STAGE[6], ['fireflies'])).toEqual(['element', 'rainbow']);
     expect(rares(ELEMENTS_AT_STAGE[7], ['fireflies', 'rainbow'])).toEqual(['element', 'beavers']);
     // In any order, each once.

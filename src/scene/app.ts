@@ -396,9 +396,13 @@ export class SceneApp {
     return next;
   }
 
-  /** A bought rare element comes into the painting, under the veil (#46). */
+  /** A bought rare element comes into the painting, under the veil (#46); the fireflies at night. */
   async addRare(rare: RareName): Promise<SceneDescription> {
-    const next = { ...this.description, rares: [...this.description.rares, rare] };
+    let next: SceneDescription = {
+      ...this.description,
+      rares: [...this.description.rares, rare],
+    };
+    if (rare === 'fireflies') next = choose(next, 'night');
     this.sound.reward('element');
     await this.veiled(next);
     return next;

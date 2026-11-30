@@ -87,3 +87,52 @@ test('les éléments rares : les castors achetés en graines dorées remplissent
   expect((await describe()).rares).toEqual(['fireflies', 'rainbow', 'beavers']);
   expect(errors).toEqual([]);
 });
+
+test('les lucioles : en vente après la nuit, leur achat fait tomber la nuit (#210)', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./?seed=3&name=');
+  await page.evaluate(() => window.__numebois!.ready);
+  await loadSave(page, {
+    version: 6,
+    savedAt: '2026-11-30T10:00:00.000Z',
+    leaves: 0,
+    seeds: 3,
+    trailLength: 'short',
+    painting: {
+      biome: 'clearing',
+      seed: 3,
+      stage: 5,
+      season: 'summer',
+      seasons: ['summer'],
+      night: 'owned',
+      elements: Array.from({ length: 7 }, (_, slot) => ({ slot, day: 1 })),
+      animals: [],
+      rares: [],
+    },
+    progress: [],
+    facts: [],
+    history: [],
+  });
+  await page.evaluate(() => window.__numebois!.ready);
+  const describe = () => page.evaluate(() => window.__numebois!.describe());
+  const moon = page.locator('#seasons').getByRole('button', { name: 'La nuit' });
+  await expect(moon).toHaveAttribute('aria-pressed', 'false');
+
+  // Bought by day: the night falls to show them, and stays chosen.
+  await expect(page.locator('#reserve')).toHaveClass(/ready/);
+  await page.locator('#reserve').click();
+  const fireflies = page
+    .locator('#shop .articles')
+    .getByRole('button', { name: 'Des lucioles, 3 graines dorées' });
+  await expect(fireflies).toBeEnabled();
+  await fireflies.click();
+  await expect.poll(async () => (await describe()).rares).toEqual(['fireflies']);
+  await expect(page.locator('#arrival')).toHaveCount(0, { timeout: 15_000 });
+  expect(await describe()).toMatchObject({ season: 'summer', night: 'shown' });
+  await expect(moon).toHaveAttribute('aria-pressed', 'true');
+  expect((await game(page)).seeds).toBe(0);
+  expect(errors).toEqual([]);
+});
