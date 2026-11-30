@@ -16,20 +16,32 @@ function apply(a: number, op: Operator, b: number): number {
 
 const OPPOSITE: Record<Operator, Operator> = { '+': '−', '−': '+' };
 
-const NINE_ELEVEN_METHOD: Record<string, string> = {
-  '+9': 'Ajouter 9, c’est ajouter 10 puis enlever 1.',
-  '+11': 'Ajouter 11, c’est ajouter 10 puis encore 1.',
-  '−9': 'Enlever 9, c’est enlever 10 puis remettre 1.',
-  '−11': 'Enlever 11, c’est enlever 10 puis encore 1.',
-};
+/** The round number next to it, and what corrects it: 9 → 10 and 1, 11 → 10 and −1, 28 → 30 and 2. */
+function nearTen(b: number): { round: number; gap: number } {
+  const round = Math.round(b / 10) * 10;
+  return { round, gap: round - b };
+}
 
-/** 10 added or taken away, its correction forgotten (#168). */
-const TEN_ONLY: Record<string, string> = {
-  '+9': 'Tu as ajouté 10, c’est 1 de trop.\nEnlève encore 1.',
-  '+11': 'Tu as ajouté 10.\nAjoute encore 1.',
-  '−9': 'Tu as enlevé 10, c’est 1 de trop.\nRemets 1.',
-  '−11': 'Tu as enlevé 10.\nEnlève encore 1.',
-};
+/** Through the round number: « Ajouter 28, c’est ajouter 30 puis enlever 2. » */
+function nearTenMethod(op: Operator, b: number): string {
+  const { round, gap } = nearTen(b);
+  const [verb, base] = op === '+' ? ['Ajouter', 'ajouter'] : ['Enlever', 'enlever'];
+  if (gap < 0) return `${verb} ${b}, c’est ${base} ${round} puis encore ${-gap}.`;
+  return `${verb} ${b}, c’est ${base} ${round} puis ${op === '+' ? 'enlever' : 'remettre'} ${gap}.`;
+}
+
+/** The round number added or taken away, its correction forgotten (#168). */
+function roundOnly(op: Operator, b: number): string {
+  const { round, gap } = nearTen(b);
+  if (op === '+') {
+    return gap < 0
+      ? `Tu as ajouté ${round}.\nAjoute encore ${-gap}.`
+      : `Tu as ajouté ${round}, c’est ${gap} de trop.\nEnlève encore ${gap}.`;
+  }
+  return gap < 0
+    ? `Tu as enlevé ${round}.\nEnlève encore ${-gap}.`
+    : `Tu as enlevé ${round}, c’est ${gap} de trop.\nRemets ${gap}.`;
+}
 
 const tenForgotten = (a: number, b: number) =>
   `Tu as écrit les unités, pas la dizaine.\n${a} + ${b}, c’est plus que 10.`;
@@ -141,23 +153,39 @@ function oneDigitHint({ a, op, b }: OperationExercise, attempt: 1 | 2): string {
   return `${a} ${op} ${first} = ${ten}, puis ${ten} ${op} ${b - first} = ${result}.`;
 }
 
-/** Through 10: + 9 is + 10 − 1, − 11 is − 10 − 1…; 10 alone, or 9 and 11 swapped, named. */
+/**
+ * Through the round number next to it: + 9 is + 10 − 1, − 29 is − 30 + 1…; the round number
+ * alone, its correction made the wrong way (9 and 11 swapped) or the tens miscounted, named.
+ */
 export function nineElevenHint(
   { a, op, b }: OperationExercise,
   attempt: 1 | 2,
   tried?: Tried,
 ): string {
-  const fix = b === 11 ? op : OPPOSITE[op];
-  const method = NINE_ELEVEN_METHOD[`${op}${b}`];
+  const { round, gap } = nearTen(b);
+  const result = apply(a, op, b);
   if (attempt === 1) {
+    const method = nearTenMethod(op, b);
     const answer = triedNumber(tried);
-    const other = b === 9 ? 11 : 9;
-    if (answer === apply(a, op, 10)) return TEN_ONLY[`${op}${b}`];
-    if (answer === apply(a, op, other)) return named(`Ça, c’est ${a} ${op} ${other}.`, method);
+    if (answer === null || answer === result) return method;
+    if (answer === apply(a, op, round)) return roundOnly(op, b);
+    const wrongWay = round + gap;
+    if (answer === apply(a, op, wrongWay)) {
+      return named(`Ça, c’est ${formatNumber(a)} ${op} ${wrongWay}.`, method);
+    }
+    if (answer % 100 === result % 100) {
+      return named('Les dizaines et les unités sont bonnes.', 'Recompte les centaines.');
+    }
+    if (answer % 10 === result % 10)
+      return named('Les unités sont bonnes.', 'Recompte les dizaines.');
     return method;
   }
-  const middle = apply(a, op, 10);
-  return `${a} ${op} 10 = ${middle}, puis ${middle} ${fix} 1 = ${apply(middle, fix, 1)}.`;
+  const fix = gap < 0 ? op : OPPOSITE[op];
+  const middle = apply(a, op, round);
+  return (
+    `${formatNumber(a)} ${op} ${round} = ${formatNumber(middle)}, ` +
+    `puis ${formatNumber(middle)} ${fix} ${Math.abs(gap)} = ${formatNumber(result)}.`
+  );
 }
 
 /**

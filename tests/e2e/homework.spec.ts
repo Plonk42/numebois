@@ -74,11 +74,11 @@ test('les devoirs de la semaine : focus jusqu’à une date, astuce et défi au 
   const menu = page.locator('#parent-menu');
   await menu.getByRole('button', { name: 'Devoirs' }).click();
 
-  // « Ajouter ou enlever 9 et 11 » in focus for a week, one more day; an astuce, a challenge.
+  // « Ajouter ou enlever 9, 11, 19, 28… » in focus for a week, one more day; an astuce, a challenge.
   await menu.getByText('Ajouter une notion en focus, pour une semaine').click();
   await menu
     .locator('.add-focus')
-    .getByRole('button', { name: 'Ajouter ou enlever 9 et 11' })
+    .getByRole('button', { name: 'Ajouter ou enlever 9, 11, 19, 28…' })
     .click();
   const focus = menu.locator('.focus tr[data-skill="mental-math.nine-eleven"]');
   await expect(focus).toContainText('Jusqu’au');
@@ -111,7 +111,7 @@ test('les devoirs de la semaine : focus jusqu’à une date, astuce et défi au 
           skill: 'mental-math.nine-eleven',
           mode: 'focus',
           minLevel: 0,
-          maxLevel: 1,
+          maxLevel: 6,
           until: day + 7,
         },
       ],

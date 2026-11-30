@@ -586,6 +586,7 @@ Programme CE2 en vigueur (BO n° 41 du 31/10/2024, revu le 2026-11-27) : fractio
 ### 5f. Calcul mental du CE2 (M7)
 
 1. ± 8, 9, 18, 19, 28, 29, 38, 39 (#179) ; × 4 et × 8 en doublant (#180) ; × un nombre de dizaines et 23 × 7 (#181).
+   - Réalisé (#179) : cinq niveaux de plus pour `mental-math.nine-eleven`, renommée « Ajouter ou enlever 9, 11, 19, 28… » (l'id reste) : 34 + 8 (+ 10 − 2, mêlé à + 9) ; ± 19, 29, 39 ; + 18, 28, 38 en plus ; puis tout autour de nombres à 3 chiffres, enfin à 4 chiffres (2 347 − 39, chiffres groupés comme à l'école). On n'enlève que 9, 19, 29, 39 (le programme). Une seule méthode pour tous : le nombre rond voisin, puis la correction (« Ajouter 28, c'est ajouter 30 puis enlever 2. », « Enlever 29, c'est enlever 30 puis remettre 1. »). L'indice nomme le nombre rond seul (« Tu as ajouté 30, c'est 2 de trop. »), la correction faite à l'envers (« Ça, c'est 47 + 32. »), les dizaines ou les centaines mal comptées. Limite : une notion déjà acquise reste à son niveau ; ses nouveaux niveaux ne viennent que si elle repasse en apprentissage.
 2. Faits par cœur : doubles et moitiés du CE2, multiples de 25, décompositions de 60 (#182) ; égalités à trou dans les deux sens (#183).
 
 ### 5g. Problèmes du CE2 (M8)

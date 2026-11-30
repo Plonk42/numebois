@@ -1,5 +1,6 @@
 import type { Rng } from '../../core/rng';
 import type { Exercise } from '../../core/types';
+import { formatNumber } from '../numbers/words';
 
 export const SUMS = 'mental-math.sums';
 export const ADD = 'mental-math.add';
@@ -29,13 +30,14 @@ function operation(
   op: Operator,
   b: number,
 ): OperationExercise {
+  const answer = String(op === '+' ? a + b : a - b);
   return {
     skill,
     level,
     instruction: CALCULATE,
-    statement: `${a}${SPACE}${op}${SPACE}${b}`,
-    input: { kind: 'keypad', maxDigits: 3, inline: true },
-    answer: String(op === '+' ? a + b : a - b),
+    statement: `${formatNumber(a)}${SPACE}${op}${SPACE}${b}`,
+    input: { kind: 'keypad', maxDigits: Math.max(3, answer.length), inline: true },
+    answer,
     a,
     op,
     b,
@@ -142,25 +144,49 @@ export function generateSubtract(rng: Rng, level: number): OperationExercise {
   }
 }
 
-/** Levels of « ajouter ou enlever 9 et 11 »: 0. 34 + 9, 34 + 11; 1. 34 − 9, 34 − 11. */
-export const NINE_ELEVEN_LEVELS = 2;
+/**
+ * Levels 3 to 6 of « ajouter ou enlever 9, 11, 19… » (#179): what is added (only the numbers
+ * ending in 9 are taken away, as in the programme), and the numbers, results included.
+ */
+const NEAR_TEN_LEVELS = [
+  { added: [19, 29, 39], low: 11, high: 99 },
+  { added: [18, 19, 28, 29, 38, 39], low: 11, high: 99 },
+  { added: [8, 9, 18, 19, 28, 29, 38, 39], low: 100, high: 999 },
+  { added: [8, 9, 18, 19, 28, 29, 38, 39], low: 1000, high: 9999 },
+];
+
+/**
+ * Levels of « ajouter ou enlever 9, 11, 19… », through the round number next to it:
+ * 0. 34 + 9, 34 + 11;
+ * 1. 34 − 9, 34 − 11;
+ * 2. 34 + 8, 34 + 9 (+ 10 − 2);
+ * 3. 47 + 29, 76 − 29 (19, 29, 39);
+ * 4. 47 + 28 too (18, 28, 38 only added);
+ * 5. the same around three-digit numbers: 347 + 28;
+ * 6. then four-digit ones: 2 347 − 39.
+ */
+export const NINE_ELEVEN_LEVELS = 7;
 
 export function generateNineEleven(rng: Rng, level: number): OperationExercise {
-  const b = rng.pick([9, 11] as const);
-  switch (level) {
-    case 0:
-      return nineElevenOperation(rng.int(11, 88), '+', b, level);
-    case 1:
-      return nineElevenOperation(rng.int(21, 99), '−', b, level);
-    default:
-      throw levelError(level);
+  if (level === 0 || level === 1) {
+    const b = rng.pick([9, 11]);
+    if (level === 0) return nineElevenOperation(rng.int(11, 88), '+', b, level);
+    return nineElevenOperation(rng.int(21, 99), '−', b, level);
   }
+  if (level === 2) return nineElevenOperation(rng.int(11, 88), '+', rng.pick([8, 9]), level);
+  const near = NEAR_TEN_LEVELS[level - 3];
+  if (!near) throw levelError(level);
+  const b = rng.pick(near.added);
+  if (b % 10 === 9 && rng.chance(0.5)) {
+    return nineElevenOperation(rng.int(near.low + b, near.high), '−', b, level);
+  }
+  return nineElevenOperation(rng.int(near.low, near.high - b), '+', b, level);
 }
 
 export function nineElevenOperation(
   a: number,
   op: Operator,
-  b: 9 | 11,
+  b: number,
   level: number,
 ): OperationExercise {
   return operation(NINE_ELEVEN, level, a, op, b);

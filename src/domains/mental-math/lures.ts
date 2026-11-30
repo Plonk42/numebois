@@ -21,10 +21,15 @@ export function addSubtractLures({ a, op, b }: OperationExercise): number[] {
   return [upside, result + 10, result - 10];
 }
 
-/** 9 taken for 11 (and back), or 10 without its correction. */
+/**
+ * The round number next to it alone (10 for 9 or 11, 30 for 28), or its correction made the
+ * wrong way (9 taken for 11, 28 for 32); from 18 on, the tens miscounted too.
+ */
 export function nineElevenLures({ a, op, b }: OperationExercise): number[] {
-  const other = b === 9 ? 11 : 9;
-  return op === '+' ? [a + other, a + 10] : [a - other, a - 10];
+  const round = Math.round(b / 10) * 10;
+  const apply = (n: number) => (op === '+' ? a + n : a - n);
+  const lures = [apply(2 * round - b), apply(round)];
+  return b > 11 ? [...lures, apply(b) + 10, apply(b) - 10] : lures;
 }
 
 /** One ten too many or too few; up to 10, one too many or too few. */

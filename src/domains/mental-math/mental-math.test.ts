@@ -94,15 +94,53 @@ checkLevels<OperationExercise>('soustraire de tête', generateSubtract, SUBTRACT
   ({ a, b }) => twoDigits(b) && units(b) > units(a) && a - b >= 10,
 ]);
 
+const nearTen = (b: number) => [8, 9, 18, 19, 28, 29, 38, 39].includes(b);
+const nearTenRule =
+  (added: number[], low: number, high: number) =>
+  ({ a, op, b, answer }: OperationExercise) =>
+    added.includes(b) &&
+    (op === '+' || b % 10 === 9) &&
+    a >= low &&
+    a <= high &&
+    Number(answer) >= low &&
+    Number(answer) <= high;
+
 checkLevels<OperationExercise>(
-  'ajouter ou enlever 9 et 11',
+  'ajouter ou enlever 9, 11, 19, 28…',
   generateNineEleven,
   NINE_ELEVEN_LEVELS,
   [
     ({ a, op, b }) => op === '+' && (b === 9 || b === 11) && twoDigits(a) && a + b <= 99,
     ({ a, op, b }) => op === '−' && (b === 9 || b === 11) && twoDigits(a) && a - b >= 10,
+    ({ a, op, b }) => op === '+' && (b === 8 || b === 9) && twoDigits(a) && a + b <= 99,
+    nearTenRule([19, 29, 39], 11, 99),
+    nearTenRule([18, 19, 28, 29, 38, 39], 11, 99),
+    (exercise) => nearTen(exercise.b) && nearTenRule([exercise.b], 100, 999)(exercise),
+    (exercise) => nearTen(exercise.b) && nearTenRule([exercise.b], 1000, 9999)(exercise),
   ],
 );
+
+describe('ajouter ou enlever 9, 11, 19, 28… : les cas mélangés (#179)', () => {
+  it.each([
+    [2, ['+8', '+9']],
+    [3, ['+19', '+29', '+39', '−19', '−29', '−39']],
+    [4, ['+18', '+19', '+28', '+29', '+38', '+39', '−19', '−29', '−39']],
+    [6, ['+8', '+9', '+18', '+19', '+28', '+29', '+38', '+39', '−9', '−19', '−29', '−39']],
+  ])('level %i draws every case', (level, cases) => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 1000; seed++) {
+      const { op, b } = generateNineEleven(new Rng(seed), level);
+      seen.add(`${op}${b}`);
+    }
+    expect([...seen].sort()).toEqual([...cases].sort());
+  });
+
+  it('groups the digits of a four-digit number, as at school', () => {
+    const exercise = generateNineEleven(new Rng(3), 6);
+    expect(exercise.statement).toMatch(/^\d\u202f\d{3}\u00a0[+−]\u00a0\d+$/);
+    expect(exercise.input).toEqual({ kind: 'keypad', maxDigits: 4, inline: true });
+  });
+});
 
 checkLevels<ComplementExercise>('compléments', generateComplement, COMPLEMENTS_LEVELS, [
   ({ given, target }) => target === 10 && given >= 1 && given <= 9,
@@ -179,6 +217,19 @@ describe('indices', () => {
     expect(nineElevenHint(operation(34, '+', 9), 2)).toBe('34 + 10 = 44, puis 44 − 1 = 43.');
     expect(nineElevenHint(operation(34, '−', 9), 2)).toBe('34 − 10 = 24, puis 24 + 1 = 25.');
     expect(nineElevenHint(operation(34, '−', 11), 2)).toBe('34 − 10 = 24, puis 24 − 1 = 23.');
+  });
+
+  it('8, 19, 28…: through the round number next to it (#179)', () => {
+    expect(nineElevenHint(operation(34, '+', 8), 1)).toBe(
+      'Ajouter 8, c’est ajouter 10 puis enlever 2.',
+    );
+    expect(nineElevenHint(operation(47, '+', 28), 2)).toBe('47 + 30 = 77, puis 77 − 2 = 75.');
+    expect(nineElevenHint(operation(76, '−', 29), 1)).toBe(
+      'Enlever 29, c’est enlever 30 puis remettre 1.',
+    );
+    expect(nineElevenHint(operation(2347, '−', 39), 2)).toBe(
+      '2\u202f347 − 40 = 2\u202f307, puis 2\u202f307 + 1 = 2\u202f308.',
+    );
   });
 
   it('complements: to 10, by tens, then by the next ten', () => {
@@ -279,6 +330,24 @@ describe('indices après une erreur (#168)', () => {
     );
     expect(nineElevenHint(operation(34, '+', 9), 1, tried(45))).toBe(
       'Ça, c’est 34 + 11.\nAjouter 9, c’est ajouter 10 puis enlever 1.',
+    );
+  });
+
+  it('8, 19, 28…: the round number alone, the wrong way, the tens (#179)', () => {
+    expect(nineElevenHint(operation(47, '+', 28), 1, tried(77))).toBe(
+      'Tu as ajouté 30, c’est 2 de trop.\nEnlève encore 2.',
+    );
+    expect(nineElevenHint(operation(76, '−', 29), 1, tried(46))).toBe(
+      'Tu as enlevé 30, c’est 1 de trop.\nRemets 1.',
+    );
+    expect(nineElevenHint(operation(47, '+', 28), 1, tried(79))).toBe(
+      'Ça, c’est 47 + 32.\nAjouter 28, c’est ajouter 30 puis enlever 2.',
+    );
+    expect(nineElevenHint(operation(47, '+', 28), 1, tried(85))).toBe(
+      'Les unités sont bonnes.\nRecompte les dizaines.',
+    );
+    expect(nineElevenHint(operation(347, '+', 28), 1, tried(275))).toBe(
+      'Les dizaines et les unités sont bonnes.\nRecompte les centaines.',
     );
   });
 

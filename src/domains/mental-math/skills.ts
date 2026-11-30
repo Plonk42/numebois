@@ -98,7 +98,7 @@ export const complements = defineSkill<ComplementExercise>({
 
 export const nineEleven = defineSkill<OperationExercise>({
   id: NINE_ELEVEN,
-  name: 'Ajouter ou enlever 9 et 11',
+  name: 'Ajouter ou enlever 9, 11, 19, 28…',
   prerequisites: [ADD, SUBTRACT],
   levels: NINE_ELEVEN_LEVELS,
   generate: generateNineEleven,
