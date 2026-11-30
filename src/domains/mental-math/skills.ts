@@ -4,6 +4,14 @@ import { WRITE_DIGITS } from '../numbers/generators';
 import { PRODUCTS } from '../times-tables/generators';
 import { complementFacts, doubleHalfFacts, sumFacts } from './facts';
 import {
+  MULTIPLY,
+  MULTIPLY_LEVELS,
+  generateMultiply,
+  multiplyHint,
+  multiplyLures,
+  type MultiplyExercise,
+} from './multiply';
+import {
   ADD,
   ADD_LEVELS,
   COMPLEMENTS,
@@ -150,5 +158,18 @@ export const timesFourEight = defineSkill<DoublingExercise>({
   validate: validateNumber,
   hint: doublingHint,
   lures: doublingLures,
+  challenge: true,
+});
+
+export const multiply = defineSkill<MultiplyExercise>({
+  id: MULTIPLY,
+  name: 'Multiplier de tête : 9 × 40, 23 × 7',
+  prerequisites: [PRODUCTS, TIMES_TEN, ADD],
+  levels: MULTIPLY_LEVELS,
+  questionSeconds: [12, 12, 15, 20, 20],
+  generate: generateMultiply,
+  validate: validateNumber,
+  hint: multiplyHint,
+  lures: multiplyLures,
   challenge: true,
 });

@@ -4,6 +4,7 @@ import {
   add,
   complements,
   doublesHalves,
+  multiply,
   nineEleven,
   subtract,
   sums,
@@ -14,6 +15,16 @@ import {
 export const mentalMath = defineDomain({
   id: 'mental-math',
   name: 'Le calcul mental',
-  skills: [sums, add, subtract, complements, nineEleven, doublesHalves, timesTen, timesFourEight],
+  skills: [
+    sums,
+    add,
+    subtract,
+    complements,
+    nineEleven,
+    doublesHalves,
+    timesTen,
+    timesFourEight,
+    multiply,
+  ],
   lessons: [BY_TEN],
 });

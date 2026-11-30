@@ -48,10 +48,10 @@ const tenForgotten = (a: number, b: number) =>
   `Tu as écrit les unités, pas la dizaine.\n${a} + ${b}, c’est plus que 10.`;
 
 /** The mistake named, then the method: the hint after a recognised wrong answer (#168). */
-const named = (mistake: string, method: string) => `${mistake}\n${method}`;
+export const named = (mistake: string, method: string) => `${mistake}\n${method}`;
 
 /** The last digits right, the tens or the hundreds miscounted. */
-function digitsSlip(answer: number, result: number): string | null {
+export function digitsSlip(answer: number, result: number): string | null {
   if (answer % 100 === result % 100) {
     return named('Les dizaines et les unités sont bonnes.', 'Recompte les centaines.');
   }

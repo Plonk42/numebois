@@ -40,6 +40,7 @@ export const ORDER: readonly SkillId[] = [
   'units.convert',
   'column-arithmetic.prices',
   'mental-math.nine-eleven',
+  'mental-math.multiply',
   'numbers.number-line-place',
   'measures.read-gauge',
   'time.durations',
