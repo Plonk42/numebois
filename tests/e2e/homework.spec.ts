@@ -56,6 +56,15 @@ test('les devoirs de la semaine : focus jusqu’à une date, astuce et défi au 
         box: 0,
         due: 900_000,
       },
+      // Already met: a notion opening on the trail would keep its astuce for itself (#208).
+      {
+        skill: 'mental-math.nine-eleven',
+        stage: 'learning',
+        level: 0,
+        recent: [],
+        box: 0,
+        due: null,
+      },
     ],
     facts: [],
     history: [],

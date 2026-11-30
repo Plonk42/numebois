@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DOMAINS } from '../../src/domains';
-import { current, driver, expectSlateLayout, game, loadSave } from './helpers';
+import { answered, current, driver, expectSlateLayout, game, loadSave } from './helpers';
 
 /**
  * Plays the astuce on the slate to its end, as the child would: each explanation read, each
@@ -86,6 +86,73 @@ test('la première astuce d’une notion avant sa première question', async ({ 
   await expect(page.locator('#question .lesson-badge')).toHaveCount(0);
   const now = await game(page);
   expect([now.stone, now.leaves]).toEqual([0, 0]);
+});
+
+/**
+ * One astuce a trail, not a session (#208): two trails in a row open two notions, each with its
+ * astuce before its first question; the astuce the parent asked for waits for a trail without one.
+ */
+test('deux sentiers d’affilée, deux notions ouvertes, deux astuces', async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./?stage=0&name=&seed=3&quality=low');
+  await page.evaluate(() => window.__numebois!.ready);
+  await loadSave(page, {
+    version: 6,
+    savedAt: '2026-11-23T10:00:00.000Z',
+    leaves: 0,
+    seeds: 0,
+    trailLength: 'short',
+    progress: [],
+    facts: [],
+    history: [],
+    settings: [
+      { skill: 'numbers.decompose', mode: 'open', minLevel: 0, maxLevel: 3 },
+      { skill: 'time.read-clock', mode: 'open', minLevel: 0, maxLevel: 3 },
+    ],
+    requests: { lesson: 'times-tables.products/quadrillage', challenge: null },
+  });
+  const skillOf = new Map([
+    ['La valeur des chiffres', 'numbers.decompose'],
+    ['Les deux aiguilles', 'time.read-clock'],
+  ]);
+  const seen: string[] = [];
+  for (let trail = 0; trail < 2; trail++) {
+    await expect(page.locator('#trail-end')).toHaveCount(0, { timeout: 30_000 });
+    await page.getByRole('button', { name: 'Chemin du progrès' }).click();
+    let astuces = 0;
+    for (;;) {
+      await expect
+        .poll(async () => (await game(page)).phase)
+        .toMatch(/^(asking|walking|lesson-offer)$/);
+      const { phase } = await game(page);
+      if (phase === 'walking') break;
+      if (phase === 'lesson-offer') {
+        // Announced, never only offered: the notion that opens, not the parent's astuce.
+        const announce = page.locator('#lesson-offer');
+        await expect(announce).toContainText('Plume te montre une astuce !');
+        await expect(announce.getByRole('button', { name: 'Non merci' })).toHaveCount(0);
+        await announce.getByRole('button', { name: 'C’est parti !' }).click();
+        // The probe is written after the DOM: wait for it.
+        await expect.poll(async () => (await game(page)).phase).toBe('lesson');
+        const title = (await page.locator('#question header').textContent())!;
+        expect(skillOf.has(title)).toBe(true);
+        seen.push(title);
+        astuces++;
+        await playLesson(page, title);
+        await page.locator('#lesson-end').getByRole('button', { name: 'C’est parti !' }).click();
+        expect((await current(page)).skill).toBe(skillOf.get(title));
+        continue;
+      }
+      const exercise = await current(page);
+      await driver(exercise.input).answer(page, exercise.input, exercise.answer);
+      await answered(page, exercise);
+    }
+    expect(astuces).toBe(1);
+  }
+  expect(new Set(seen).size).toBe(2);
+  expect(errors).toEqual([]);
 });
 
 /** The exercise on the slate, as the lesson player gives it to the widget. */

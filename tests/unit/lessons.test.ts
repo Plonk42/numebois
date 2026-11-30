@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lessonAfter, lessonBefore, type LessonState } from '../../src/core/lessons';
+import { lessonAfter, lessonBefore, opensAhead, type LessonState } from '../../src/core/lessons';
 import { newProgress, type SkillProgress } from '../../src/core/mastery';
 import type { Lesson } from '../../src/core/types';
 
@@ -75,8 +75,18 @@ describe('astuces au bon moment (#51)', () => {
     expect(lessonBefore('d.a', undefined, states([FIRST]))).toBeNull();
   });
 
-  it('brings at most one astuce a session', () => {
+  it('brings at most one astuce a trail', () => {
     expect(lessonBefore('d.a', undefined, state([], true))).toBeNull();
     expect(lessonAfter('d.a', answered(false, false, false), state([], true))).toBeNull();
+  });
+
+  it('keeps the trail astuce for a notion still to open on it (#208)', () => {
+    const progress = new Map([['d.a', answered(false, false, false)]]);
+    // « d.b » opens further on: nothing offered before its astuce.
+    expect(opensAhead(['d.a', 'd.b', 'd.a'], progress, state())).toBe(true);
+    // Its astuce seen already, or one notion already met, or none: the trail's astuce is free.
+    expect(opensAhead(['d.a', 'd.b'], progress, state([OTHER]))).toBe(false);
+    expect(opensAhead(['d.a', 'd.c'], progress, state())).toBe(false);
+    expect(opensAhead([], progress, state())).toBe(false);
   });
 });

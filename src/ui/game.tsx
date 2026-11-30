@@ -11,7 +11,7 @@ import {
 } from '../core/challenge';
 import { Drill, suggestedBranch, type DrillTarget } from '../core/drill';
 import { challengeAsked, lessonAsked, NO_REQUESTS, type Requests } from '../core/homework';
-import { lessonAfter, lessonBefore } from '../core/lessons';
+import { lessonAfter, lessonBefore, opensAhead } from '../core/lessons';
 import { cleanName, named } from '../core/name';
 import { modeOf, settingOf, type SkillSetting } from '../core/settings';
 import {
@@ -414,13 +414,20 @@ function Game(props: Props) {
   );
   /** The astuce of the trail just seen got its page in the Carnet (#203). */
   const [lessonFresh, setLessonFresh] = useState(false);
-  /** At most one astuce a session comes by itself (#51). */
+  /** At most one astuce a trail comes by itself (#51, #208). */
   const lessonUsed = useRef(false);
   const lessonState = () => ({
     lessons: props.lessons,
     seen: new Set(notebook),
     used: lessonUsed.current,
   });
+  /** A notion still to open on the trail, from this step on, keeps the astuce for itself. */
+  const opening = () =>
+    opensAhead(
+      session.trail.slice(session.index).map((step) => step.skill),
+      session.progress,
+      lessonState(),
+    );
   /** A notion that opens brings its astuce first, announced, then played (never twice). */
   const lessonFirst = (id: SkillId): boolean => {
     const moment = lessonBefore(id, session.progress.get(id), lessonState());
@@ -433,7 +440,8 @@ function Game(props: Props) {
   /** The astuce the parent asked for, offered when the trail starts, once (#54). */
   const lessonAskedFirst = (after: LessonReturn): boolean => {
     const asked = lessonAsked(requests, props.lessons);
-    if (!asked.lesson) return false;
+    // A notion that opens on this trail comes first: the parent's astuce waits for the next one.
+    if (!asked.lesson || opening()) return false;
     setRequests(asked.requests);
     lessonUsed.current = true;
     setTip({ lesson: asked.lesson, after, imposed: false });
@@ -684,7 +692,7 @@ function Game(props: Props) {
     if (session.advance()) {
       // A notion that resists: Plume offers her astuce, which the child may refuse.
       const moment = lessonAfter(skill.id, session.progress.get(skill.id), lessonState());
-      if (moment) {
+      if (moment && !opening()) {
         lessonUsed.current = true;
         setTip({ lesson: moment.lesson, after: 'next', imposed: false });
         setPhase('lesson-offer');
@@ -717,6 +725,7 @@ function Game(props: Props) {
     setSeedsHere(0);
     setBasket(0);
     flashUsed.current = false;
+    lessonUsed.current = false;
     if (lessonAskedFirst('next')) return;
     ask();
   };

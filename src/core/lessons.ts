@@ -16,7 +16,7 @@ export interface LessonState {
   lessons: readonly Lesson[];
   /** Seen to the end: in the Carnet. */
   seen: ReadonlySet<string>;
-  /** One already came, or was offered, in this session: at most one a session. */
+  /** One already came, or was offered, on this trail: at most one a trail (#208). */
   used: boolean;
 }
 
@@ -43,6 +43,18 @@ export function lessonBefore(
   if (state.used || (progress && progress.stage !== 'discovery')) return null;
   const lesson = lessonOf(skill, state, progress?.level ?? 0);
   return lesson && !state.seen.has(lesson.id) ? { kind: 'impose', lesson } : null;
+}
+
+/**
+ * A notion still to open on the rest of the trail keeps the trail's astuce for itself: nothing
+ * is offered before it (#208).
+ */
+export function opensAhead(
+  skills: readonly SkillId[],
+  progress: ReadonlyMap<SkillId, SkillProgress>,
+  state: LessonState,
+): boolean {
+  return skills.some((skill) => lessonBefore(skill, progress.get(skill), state) !== null);
 }
 
 /** After an answer: 3 mistakes among the last 5 answers of the notion offer its astuce. */
