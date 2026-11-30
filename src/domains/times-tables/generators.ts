@@ -70,9 +70,21 @@ export interface MissingFactorExercise extends Exercise {
   a: number;
   b: number;
   hidden: 'a' | 'b';
+  /** The product written first (#183): `56 = 7 × ?`. */
+  resultFirst?: true;
 }
 
+/**
+ * The levels of the tables, then one more (#183): all the tables, the product on either side,
+ * `70 = 7 × ?` as often as `7 × ? = 70`.
+ */
+export const MISSING_FACTOR_LEVELS = TABLES_LEVELS + 1;
+
 export function generateMissingFactor(rng: Rng, level: number): MissingFactorExercise {
+  if (level === TABLES_LEVELS) {
+    const [a, b] = drawFactors(rng, TABLES_LEVELS - 1);
+    return missingFactor(rng, a, b, level, rng.chance(0.5));
+  }
   const [a, b] = drawFactors(rng, level);
   return missingFactor(rng, a, b, level);
 }
@@ -82,8 +94,9 @@ export function missingFactor(
   a: number,
   b: number,
   level: number,
+  resultFirst = false,
 ): MissingFactorExercise {
-  const tables = TABLES_BY_LEVEL[level];
+  const tables = TABLES_BY_LEVEL[Math.min(level, TABLES_LEVELS - 1)];
   // The table is the shown factor; with two tables of the level, either one.
   let hidden: 'a' | 'b' = rng.pick(['a', 'b']);
   if (!tables.includes(a)) hidden = 'a';
@@ -91,15 +104,20 @@ export function missingFactor(
   const product = a * b;
   const left = hidden === 'a' ? '?' : String(a);
   const right = hidden === 'b' ? '?' : String(b);
+  const terms = [left, '×', right];
   return {
     skill: MISSING_FACTOR,
     level,
     instruction: 'Trouve le nombre qui manque.',
-    statement: [left, '×', right, '=', String(product)].join(SPACE),
+    statement: (resultFirst
+      ? [String(product), '=', ...terms]
+      : [...terms, '=', String(product)]
+    ).join(SPACE),
     input: { kind: 'keypad', maxDigits: 2, inline: true },
     answer: String(hidden === 'a' ? a : b),
     a,
     b,
     hidden,
+    ...(resultFirst && { resultFirst }),
   };
 }

@@ -21,6 +21,15 @@ import {
   type UsualProductExercise,
 } from './usual-products';
 import {
+  MISSING_TERM,
+  MISSING_TERM_LEVELS,
+  generateMissingTerm,
+  missingTermFacts,
+  missingTermHint,
+  missingTermLures,
+  type MissingTermExercise,
+} from './missing-term';
+import {
   ADD,
   ADD_LEVELS,
   COMPLEMENTS,
@@ -194,4 +203,17 @@ export const usualProducts = defineSkill<UsualProductExercise>({
   lures: usualProductLures,
   challenge: true,
   facts: usualProductFacts,
+});
+
+export const missingTerm = defineSkill<MissingTermExercise>({
+  id: MISSING_TERM,
+  name: 'Les additions à trou',
+  prerequisites: [SUMS],
+  levels: MISSING_TERM_LEVELS,
+  generate: generateMissingTerm,
+  validate: validateNumber,
+  hint: missingTermHint,
+  lures: missingTermLures,
+  challenge: true,
+  facts: missingTermFacts,
 });

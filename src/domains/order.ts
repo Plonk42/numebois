@@ -17,6 +17,7 @@ export const ORDER: readonly SkillId[] = [
   'column-arithmetic.add',
   'measures.measure',
   'mental-math.complements',
+  'mental-math.missing-term',
   'numbers.decompose',
   'word-problems.add-subtract',
   'units.money',

@@ -3,6 +3,7 @@ import { validateNumber } from '../../core/validate';
 import { missingFactorFacts, productFacts } from './facts';
 import {
   MISSING_FACTOR,
+  MISSING_FACTOR_LEVELS,
   PRODUCTS,
   TABLES_LEVELS,
   generateMissingFactor,
@@ -30,7 +31,7 @@ export const missingFactor = defineSkill<MissingFactorExercise>({
   id: MISSING_FACTOR,
   name: 'Le nombre qui manque dans une table',
   prerequisites: [PRODUCTS],
-  levels: TABLES_LEVELS,
+  levels: MISSING_FACTOR_LEVELS,
   generate: generateMissingFactor,
   validate: validateNumber,
   hint: missingFactorHint,

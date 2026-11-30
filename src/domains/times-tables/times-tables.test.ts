@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../core/rng';
-import { productFact, productFacts } from './facts';
+import { missingFactorFacts, productFact, productFacts } from './facts';
 import {
   MAX_FACTOR,
   MIN_FACTOR,
+  MISSING_FACTOR_LEVELS,
   TABLES_BY_LEVEL,
   TABLES_LEVELS,
   generateMissingFactor,
@@ -74,6 +75,24 @@ describe('le nombre qui manque', () => {
           : [String(a), '×', '?', '=', String(a * b)],
       );
     }
+  });
+
+  it('last level (#183): all the tables, the product on either side', () => {
+    expect(() => generateMissingFactor(new Rng(1), MISSING_FACTOR_LEVELS)).toThrow(RangeError);
+    const sides = new Set<boolean>();
+    for (let seed = 0; seed < SEEDS; seed++) {
+      const exercise = generateMissingFactor(new Rng(seed), MISSING_FACTOR_LEVELS - 1);
+      const { a, b, hidden, resultFirst = false } = exercise;
+      expect(inRange(a) && inRange(b), exercise.statement).toBe(true);
+      expect(exercise.answer).toBe(String(hidden === 'a' ? a : b));
+      const terms = hidden === 'a' ? ['?', '×', String(b)] : [String(a), '×', '?'];
+      expect(exercise.statement.split('\u00a0')).toEqual(
+        resultFirst ? [String(a * b), '=', ...terms] : [...terms, '=', String(a * b)],
+      );
+      expect(missingFactorFacts.of(exercise)).not.toBeNull();
+      sides.add(resultFirst);
+    }
+    expect([...sides].sort()).toEqual([false, true]);
   });
 });
 
