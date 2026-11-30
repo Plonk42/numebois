@@ -132,6 +132,7 @@ export type Figure =
       counts?: boolean;
       turned?: boolean;
       split?: number;
+      products?: boolean;
     }
   /** A clock to read, `hours` from 0 to 23; the second hand when `seconds` is given. */
   | { kind: 'clock'; hours: number; minutes: number; seconds?: number }
@@ -180,7 +181,12 @@ export type Figure =
   /** Things to share out (#175): `items` in rows of 10, and `groups` empty groups to fill (0: none). */
   | { kind: 'share'; items: number; groups: number }
   /** A number doubled again and again (#180), from `values[0]`; `null` for a double to find. */
-  | { kind: 'doubling'; values: readonly (number | null)[] };
+  | { kind: 'doubling'; values: readonly (number | null)[] }
+  /**
+   * `value × factor` cut into its tens and its units (#181), each times `factor`; with
+   * `products`, both products and their sum.
+   */
+  | { kind: 'cut'; value: number; factor: number; products?: boolean };
 
 export interface Exercise {
   skill: SkillId;

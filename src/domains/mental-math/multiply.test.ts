@@ -58,9 +58,9 @@ describe('multiplier de tête : 9 × 40, 23 × 7', () => {
     expect(multiply(40, 3, true, true, 0).statement).toBe(
       '3\u00a0×\u00a040 = 3\u00a0×\u00a04\u00a0×\u00a010 = ?',
     );
-    expect(multiply(23, 7, false, true, 2).statement).toBe(
-      '23\u00a0×\u00a07 = 20\u00a0×\u00a07 + 3\u00a0×\u00a07 = ?',
-    );
+    expect(multiply(23, 7, false, true, 2).statement).toBe('23\u00a0×\u00a07');
+    expect(multiply(23, 7, false, true, 2).figure).toEqual({ kind: 'cut', value: 23, factor: 7 });
+    expect(multiply(23, 7, false, false, 3).figure).toBeUndefined();
   });
 });
 

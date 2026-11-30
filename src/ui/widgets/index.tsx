@@ -17,6 +17,7 @@ import { ConversionTable, Purse } from './units';
 import { FractionEntry, FractionFigure, PartsColour } from './fraction';
 import { ShareFigure } from './share';
 import { DoublingFigure } from './doubling';
+import { CutFigure } from './cut';
 
 /** What every widget receives; the validation and the hints come from the domain. */
 export interface WidgetProps<I extends ExerciseInput = ExerciseInput> {
@@ -57,9 +58,9 @@ const FIGURES: Figures = {
     <BlocksFigure hundreds={hundreds} tens={tens} units={units} />
   ),
   'place-value': ({ figure }) => <PlaceValueFigure digits={figure.digits} />,
-  dots: ({ figure: { rows, columns, counts, turned, split } }) =>
+  dots: ({ figure: { rows, columns, counts, turned, split, products } }) =>
     split ? (
-      <SplitDotsFigure rows={rows} columns={columns} split={split} />
+      <SplitDotsFigure rows={rows} columns={columns} split={split} products={products} />
     ) : (
       <DotsFigure rows={rows} columns={columns} counts={counts} turned={turned} />
     ),
@@ -81,6 +82,9 @@ const FIGURES: Figures = {
   fraction: ({ figure }) => <FractionFigure wholes={figure.wholes} />,
   share: ({ figure }) => <ShareFigure items={figure.items} groups={figure.groups} />,
   doubling: ({ figure }) => <DoublingFigure values={figure.values} />,
+  cut: ({ figure: { value, factor, products } }) => (
+    <CutFigure value={value} factor={factor} products={products} />
+  ),
 };
 
 /** A figure to look at: a number line, base-ten blocks, a place-value table. */

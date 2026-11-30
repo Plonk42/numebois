@@ -14,7 +14,10 @@ export interface MultiplyExercise extends Exercise {
   value: number;
   factor: number;
   factorFirst: boolean;
-  /** The calculation split in the statement: 3 × 40 = 3 × 4 × 10, 23 × 7 = 20 × 7 + 3 × 7. */
+  /**
+   * The calculation split: written in the statement, 3 × 40 = 3 × 4 × 10; drawn beside it, 23 × 7
+   * cut into 20 × 7 and 3 × 7 (figure `cut`).
+   */
   split: boolean;
 }
 
@@ -22,7 +25,7 @@ export interface MultiplyExercise extends Exercise {
  * Levels of « multiplier de tête » (#181), by 2 to 9, never a product over 999:
  * 0. 3 × 40 = 3 × 4 × 10 = ?, by 2 to 5;
  * 1. 9 × 40 or 40 × 9, alone;
- * 2. 23 × 7 = 20 × 7 + 3 × 7 = ?, from 11 to 39;
+ * 2. 23 × 7 beside 20 × 7 and 3 × 7, the tens and the units in their colours, from 11 to 39;
  * 3. 23 × 7 from 11 to 49, alone;
  * 4. both mixed, up to 99, in both orders.
  */
@@ -68,14 +71,13 @@ export function multiply(
   if (split && units === 0) {
     const small = factorFirst ? times(factor, tens / 10) : times(tens / 10, factor);
     statement = `${product} = ${small}${SPACE}×${SPACE}10 = ?`;
-  } else if (split) {
-    statement = `${product} = ${times(tens, factor)} + ${times(units, factor)} = ?`;
   }
   return {
     skill: MULTIPLY,
     level,
     instruction: 'Calcule de tête.',
     statement,
+    ...(split && units > 0 && { figure: { kind: 'cut' as const, value, factor } }),
     input: { kind: 'keypad', maxDigits: 3, inline: true },
     answer: String(value * factor),
     value,

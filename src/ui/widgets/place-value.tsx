@@ -209,25 +209,32 @@ export function DotsFigure({
 
 /** Between the two parts of a cut grid, the dashed cut. */
 const SPLIT_ROOM = 44;
-/** Over a cut grid, how many dots each part has in a row. */
-const SPLIT_LABEL = 40;
+/** Over a cut grid, how many dots each part has in a row; under it, its product. */
+const SPLIT_LABEL = 44;
 
 /**
- * `rows × columns` with each row cut after `split` dots (#181): the two parts apart, in two
- * colours, how many dots in a row of each written over it: 4 × 13 is 4 × 10 and 4 × 3.
+ * `rows × columns` with each row cut after `split` dots (#181): the two parts apart, in the
+ * colours of the tens and the units, how many dots in a row of each written over it, and with
+ * `products` its product under it: 4 × 13 is 4 × 10 and 4 × 3.
  */
 export function SplitDotsFigure({
   rows,
   columns,
   split,
+  products = false,
 }: {
   rows: number;
   columns: number;
   split: number;
+  products?: boolean;
 }) {
-  const rightX = split * DOT_GAP + SPLIT_ROOM;
-  const width = rightX + (columns - split) * DOT_GAP;
-  const height = SPLIT_LABEL + rows * DOT_GAP;
+  const parts = [
+    { n: split, x: 0, rank: 'r1' },
+    { n: columns - split, x: split * DOT_GAP + SPLIT_ROOM, rank: 'r0' },
+  ];
+  const width = parts[1].x + parts[1].n * DOT_GAP;
+  const bottom = SPLIT_LABEL + rows * DOT_GAP;
+  const height = bottom + (products ? SPLIT_LABEL : 0);
   const cutX = split * DOT_GAP + SPLIT_ROOM / 2;
   return (
     <svg
@@ -236,29 +243,27 @@ export function SplitDotsFigure({
       style={{ width: `${width}px` }}
       aria-label={`${rows} rangées de ${split} points et ${rows} rangées de ${columns - split}`}
     >
-      <text class="part" x={(split * DOT_GAP) / 2} y={SPLIT_LABEL / 2}>
-        {split}
-      </text>
-      <text class="part other" x={rightX + ((columns - split) * DOT_GAP) / 2} y={SPLIT_LABEL / 2}>
-        {columns - split}
-      </text>
-      <path class="cut" d={`M${cutX} ${SPLIT_LABEL - 6}V${height}`} />
-      <DotGrid
-        x={0}
-        y={SPLIT_LABEL}
-        rows={rows}
-        columns={split}
-        counts={false}
-        other={() => false}
-      />
-      <DotGrid
-        x={rightX}
-        y={SPLIT_LABEL}
-        rows={rows}
-        columns={columns - split}
-        counts={false}
-        other={() => true}
-      />
+      <path class="cut" d={`M${cutX} ${SPLIT_LABEL - 6}V${bottom + 6}`} />
+      {parts.map(({ n, x, rank }) => (
+        <g key={rank} class={rank}>
+          <text class="part" x={x + (n * DOT_GAP) / 2} y={SPLIT_LABEL / 2}>
+            {n}
+          </text>
+          <DotGrid
+            x={x}
+            y={SPLIT_LABEL}
+            rows={rows}
+            columns={n}
+            counts={false}
+            other={() => false}
+          />
+          {products && (
+            <text class="part" x={x + (n * DOT_GAP) / 2} y={bottom + SPLIT_LABEL / 2}>
+              {`${rows} × ${n} = ${rows * n}`}
+            </text>
+          )}
+        </g>
+      ))}
     </svg>
   );
 }

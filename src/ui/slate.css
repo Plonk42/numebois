@@ -1125,20 +1125,54 @@
 .dots .turn .head {
   fill: #a08660;
 }
-/* A grid cut in two (#181): the cut dashed, how many dots in a row of each part over it. */
+/* A grid cut in two (#181): the cut dashed, the tens and the units in their colours. */
 .dots .cut {
   stroke: #a08660;
   stroke-width: 4;
   stroke-dasharray: 10 8;
   stroke-linecap: round;
 }
+.dots.split circle {
+  fill: var(--rank);
+  stroke: var(--rank-dark);
+}
 .dots .part {
   font-size: 30px;
   text-anchor: middle;
-  fill: #4a8f3a;
+  fill: var(--rank-dark);
 }
-.dots .part.other {
-  fill: #b8701f;
+/* 23 × 7 cut into 20 × 7 and 3 × 7 (#181), the tens and the units in their colours. */
+.bench > .work:has(.cut-figure) {
+  align-content: center;
+  gap: 24px;
+}
+.cut-figure {
+  width: 100%;
+}
+.cut-figure text {
+  font-size: 34px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: var(--rank-dark, #2f4a3a);
+}
+.cut-figure .whole {
+  font-size: 40px;
+  fill: #2f4a3a;
+}
+.cut-figure tspan.r1,
+.cut-figure tspan.r0 {
+  fill: var(--rank-dark);
+}
+.cut-figure rect {
+  fill: var(--rank-pale);
+  stroke: var(--rank);
+  stroke-width: 4;
+}
+.cut-figure .branch {
+  fill: none;
+  stroke: var(--rank);
+  stroke-width: 4;
+  stroke-linecap: round;
 }
 /* The same dots a quarter turn later: the child sees them turn, each keeping its colour. */
 .dots .turning {
