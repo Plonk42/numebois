@@ -63,28 +63,35 @@ const TAU = Math.PI * 2;
 
 /**
  * The animal rocket (#172): it tips up onto its tail and shakes for IGNITE seconds, shoots up
- * for ASCENT seconds, loops the loop sideways to the camera in LOOP seconds, then comes down
- * under a parachute in DESCENT seconds, back where it was, swinging less and less.
+ * for ASCENT seconds, loops the loop sideways to the camera in LOOP seconds, coasts on upwards
+ * for COAST seconds, slower and slower, then comes down under a parachute in DESCENT seconds,
+ * back where it was, swinging less and less.
  */
 const IGNITE = 0.5;
-const ASCENT = 0.8;
+const ASCENT = 1;
 const LOOP = 1.1;
-const DESCENT = 2.2;
-export const ROCKET_SECONDS = IGNITE + ASCENT + LOOP + DESCENT;
+const COAST = 0.45;
+const DESCENT = 2.5;
+export const ROCKET_SECONDS = IGNITE + ASCENT + LOOP + COAST + DESCENT;
 /** Seconds for the parachute to open, to fold at the landing, and for the animal to sit up. */
 const CHUTE_OPEN = 0.35;
 const CHUTE_FOLD = 0.35;
 const UPRIGHT = 0.4;
 const LAND_TURN = 0.6;
 /** Climb and loop radius, as shares of the animal's height plus a share of a tree. */
-const CLIMB = [3.5, 2.5] as const;
+const CLIMB = [7, 6] as const;
 const LOOP_RADIUS = [1.1, 0.8] as const;
+/** Shortest flight, as a share of the full one, when the sky above the animal is short. */
+const LOWEST = 0.35;
 /** Cords of the parachute, from the animal's back to the canopy's rim, as shares of its height. */
 const CORDS = 1.1;
-/** A puff of smoke every SMOKE_STEP seconds from SMOKE_FROM until the end of the loop. */
+/** A puff of smoke every SMOKE_STEP seconds from SMOKE_FROM until the top of the climb. */
 const SMOKE_FROM = 0.15;
 const SMOKE_STEP = 0.08;
-export const SMOKE_PUFFS = Math.ceil((IGNITE + ASCENT + LOOP - SMOKE_FROM) / SMOKE_STEP);
+export const SMOKE_PUFFS = Math.ceil((IGNITE + ASCENT + LOOP + COAST - SMOKE_FROM) / SMOKE_STEP);
+
+/** Height gained coasting out of the loop, from the loop's speed down to none. */
+const coastOf = (radius: number) => ((TAU * radius) / LOOP) * (COAST / 2);
 
 interface Point {
   x: number;
@@ -569,17 +576,24 @@ export function rocketPose(r: Rocket, local: number, out: Flight): Flight {
     cx = lifted.x + forward.x * ahead;
     cy = lifted.y + r.lift + r.rise + r.radius * Math.sin(a);
     cz = lifted.z + forward.z * ahead;
+  } else if (t < IGNITE + ASCENT + LOOP + COAST) {
+    // Straight up out of the loop, nose first, slowing down to the top.
+    const u = (t - IGNITE - ASCENT - LOOP) / COAST;
+    pitch = -Math.PI / 2;
+    cx = lifted.x;
+    cy = lifted.y + r.lift + r.rise + coastOf(r.radius) * u * (2 - u);
+    cz = lifted.z;
   } else {
-    const local = t - IGNITE - ASCENT - LOOP;
+    const local = t - IGNITE - ASCENT - LOOP - COAST;
     const u = local / DESCENT;
-    // It sits up, still turning the way of the loop.
-    pitch = (3 * Math.PI) / 2 + (Math.PI / 2) * smooth(Math.min(1, local / UPRIGHT)) - TAU;
+    // It sits up, the way it turned round the loop.
+    pitch = -Math.PI / 2 + (Math.PI / 2) * smooth(Math.min(1, local / UPRIGHT));
     yaw =
       r.yaw + wraps(r.homeYaw - r.yaw) * smooth(clamp01((local - DESCENT + LAND_TURN) / LAND_TURN));
     const end = turned(0, r.homeYaw, 0, { x: 0, ...r.center });
     // Slower and slower down to the ground: a soft landing.
     const e = 1 - (1 - u) * (1 - u);
-    const top = { x: lifted.x, y: lifted.y + r.lift + r.rise, z: lifted.z };
+    const top = { x: lifted.x, y: lifted.y + r.lift + r.rise + coastOf(r.radius), z: lifted.z };
     // Swinging under the canopy, less and less.
     roll = 0.35 * Math.sin(u * TAU * 1.5) * (1 - u);
     const reach = r.cords + r.center.y;
@@ -741,10 +755,11 @@ export class Herd {
 
   /**
    * The animal `index` shoots up like a rocket (#172), even in the middle of its reaction to a
-   * touch, loops the loop sideways to `toward` and comes back to its place under a parachute.
-   * False while a rocket flies: one at a time in the sky.
+   * touch, loops the loop sideways to `toward` and comes back to its place under a parachute;
+   * lower when the sky above its feet is less than `room` high. False while a rocket flies:
+   * one at a time in the sky.
    */
-  rocket(index: number, time: number, toward: { x: number; z: number }): boolean {
+  rocket(index: number, time: number, toward: { x: number; z: number }, room = Infinity): boolean {
     const entry = this.bodies[index];
     if (!entry || this.bodies.some((_, i) => this.flying(i, time))) return false;
     const { member, body } = entry;
@@ -767,6 +782,16 @@ export class Herd {
     };
     const half = ((info.max[2] - info.min[2]) / 2) * member.scale;
     const tree = Math.sqrt(Math.max(1, this.terrain.extent.x / FIRST_EXTENT));
+    const lift = Math.max(0, half - center.y) + 0.05 * height;
+    const cords = CORDS * height;
+    let rise = CLIMB[0] * height + CLIMB[1] * tree;
+    let radius = LOOP_RADIUS[0] * height + LOOP_RADIUS[1] * tree;
+    // The top of the loop, or of the open parachute, stays in the sky that shows.
+    const above = 2 * center.y + lift + cords * 1.4;
+    const peak = rise + Math.max(2 * radius, coastOf(radius));
+    const shrink = Math.max(LOWEST, Math.min(1, (room - above) / peak));
+    rise *= shrink;
+    radius *= shrink;
     entry.puffs = 0;
     entry.reaction = {
       start: time,
@@ -783,10 +808,10 @@ export class Herd {
         homeYaw: s.yaw,
         yaw: Math.atan2((way * dz) / d, (-way * dx) / d),
         center,
-        lift: Math.max(0, half - center.y) + 0.05 * height,
-        rise: CLIMB[0] * height + CLIMB[1] * tree,
-        radius: LOOP_RADIUS[0] * height + LOOP_RADIUS[1] * tree,
-        cords: CORDS * height,
+        lift,
+        rise,
+        radius,
+        cords,
         tail: info.min[2] * member.scale,
       },
     };

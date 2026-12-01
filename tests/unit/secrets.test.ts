@@ -51,6 +51,8 @@ describe('secrets of the landscape (#172)', () => {
     const pile: Pile = { drop: 0, squash: 1, spread: 1 };
     expect(pileAt(0, 2, pile)).toEqual({ drop: 0, squash: 1, spread: 1 });
     expect(bareAt(0)).toBe(1);
+    // Bare for a good while before growing back.
+    expect(bareAt(2)).toBe(1);
     // On the ground at the end of its fall, then flattened by the landing.
     expect(pileAt(BARE_FALL, 2, pile).drop).toBe(2);
     let flattest = 1;
@@ -163,6 +165,42 @@ describe('the animal rocket (#172)', () => {
     expect(headDown).toBe(true);
     expect(chuted).toBeGreaterThan(1.2);
     expect(rocketPose(rocket, 2, flight()).chute).toBe(0);
+  });
+
+  it('climbs straight on out of the loop, slower and slower, before its parachute opens', () => {
+    let open = 0;
+    while (rocketPose(rocket, open, flight()).chute === 0) open += 0.01;
+    const coasting = [0.4, 0.25, 0.1].map((before) => rocketPose(rocket, open - before, flight()));
+    for (const f of coasting) {
+      expect(turned(f.pitch, f.yaw, f.roll, { x: 0, y: 0, z: 1 }).y).toBeGreaterThan(0.99);
+      expect(f.x).toBeCloseTo(coasting[0].x, 6);
+      expect(f.z).toBeCloseTo(coasting[0].z, 6);
+    }
+    const [a, b, c] = coasting.map((f) => f.y);
+    expect(b).toBeGreaterThan(a);
+    expect(c).toBeGreaterThan(b);
+    expect(c - b).toBeLessThan(b - a);
+  });
+
+  it('flies lower where the sky that shows is short', () => {
+    const terrain = createClearing(7, LAST_STAGE);
+    const members = planHerd(terrain, demoAnimals('clearing', LAST_STAGE), 7);
+    const highest = (room: number) => {
+      const herd = new Herd(createPlaceholderAnimals(), members, terrain);
+      herd.update(3);
+      const ground = herd.spots()[0].y;
+      herd.rocket(0, 3, { x: 0, z: 80 }, room);
+      let top = -Infinity;
+      for (let t = 3; t < 3 + ROCKET_SECONDS; t += 1 / 30) {
+        herd.update(t);
+        top = Math.max(top, herd.spots()[0].y + herd.spots()[0].height);
+      }
+      return top - ground;
+    };
+    const free = highest(Infinity);
+    const short = highest(free / 2);
+    expect(short).toBeLessThan(free / 2);
+    expect(short).toBeGreaterThan(free / 5);
   });
 
   it('flies one at a time, blows its smoke, then the animal goes on with its day', () => {

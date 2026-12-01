@@ -33,10 +33,10 @@ export class TapStreak {
  * on the ground and bounces, then melts away while the foliage grows back on the tree.
  */
 export const BARE_FALL = 0.45;
-const REGROW_START = 1;
+const REGROW_START = 2.2;
 const REGROW_SECONDS = 1.8;
-const PILE_FADE_START = 1.5;
-const PILE_FADE_END = 2.6;
+const PILE_FADE_START = 1.8;
+const PILE_FADE_END = 2.8;
 /** Squashed height of the fallen crown once it has settled, as a share of its height. */
 const PILE_REST = 0.6;
 /** Seconds of the landing's squash. */

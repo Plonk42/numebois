@@ -78,6 +78,8 @@ const FINALE_LAST_BURST_S = 1.5;
 const TAU = Math.PI * 2;
 /** Reach of a touch around what it aims at, in CSS pixels at least: a child's finger. */
 const TOUCH_PX = 36;
+/** The animal rocket flies under the top of the screen by this much, in CSS pixels (#172). */
+const SKY_MARGIN_PX = 70;
 /** A touched plant sways (squash and stretch) for this long, in seconds. */
 const SWAY_SECONDS = 1.4;
 
@@ -899,7 +901,9 @@ export class Painting {
         react: () =>
           this.herd.react(i, time, camera.position) ? { kind: 'animal', name: spot.name } : null,
         secret: () =>
-          this.herd.rocket(i, time, camera.position) ? { kind: 'rocket', name: spot.name } : null,
+          this.herd.rocket(i, time, camera.position, this.skyRoom(spot.x, spot.y, spot.z))
+            ? { kind: 'rocket', name: spot.name }
+            : null,
         busy: () => this.herd.flying(i, time),
       }),
     );
@@ -995,6 +999,21 @@ export class Painting {
   private loopTheLoop(index: number, time: number): Touched | null {
     this.loops.set(index, time);
     return { kind: 'loop' };
+  }
+
+  /** Height above (x, y, z) still on the screen, under the buttons at its top (#172). */
+  private skyRoom(x: number, y: number, z: number): number {
+    const p = this.touchPoint;
+    const top = 1 - (2 * SKY_MARGIN_PX) / this.stage.canvas.clientHeight;
+    let low = 0;
+    let high = 200;
+    for (let i = 0; i < 20; i++) {
+      const mid = (low + high) / 2;
+      p.set(x, y + mid, z).project(this.stage.camera);
+      if (p.y < top && p.z < 1) low = mid;
+      else high = mid;
+    }
+    return low;
   }
 
   /** A tree (or a grove: `slot`) sways and a few leaves fly out of it. */
