@@ -96,7 +96,8 @@ const WINDOW_GLOW = /* glsl */ `
 `;
 
 // Trees: growth by age and wind, from per-vertex attributes and a per-tree data texture
-// (row 0: origin and age; row 1: stretch and phase).
+// (row 0: origin and age; row 1: stretch, phase and share of the foliage gone, #172).
+// Foliage and fruits wobble (aGrow.w > 0), the wood never does.
 const TREE_HEADER = /* glsl */ `
 attribute vec3 aPivot;
 attribute vec4 aGrow;
@@ -113,6 +114,7 @@ vec3 growTree(vec3 p) {
   float age = d0.w;
   float g = clamp((age - aGrow.x) / max(aGrow.y - aGrow.x, 0.004), 0.0, 1.0);
   p = mix(aPivot, p, g);
+  p = mix(p, aPivot, d1.z * step(0.25, aGrow.w));
   float size = (0.5 + 0.5 * age) * min(1.0, age * 20.0);
   vec3 rel = (p - d0.xyz) * size;
   float stretch = d1.x;
@@ -130,6 +132,27 @@ vec3 growTree(vec3 p) {
 }
 `;
 const TREE_BEGIN = /* glsl */ `vec3 transformed = growTree(position);`;
+
+// The crown fallen from a tree (#172), drawn from the forest's own buffers: no wood, no wind;
+// uPile = (drop, height and width as shares, the ground at the tree's foot).
+const PILE_HEADER = /* glsl */ `
+${TREE_HEADER}
+uniform vec3 uPile;
+
+vec3 fallenCrown(vec3 p) {
+  int index = int(floor(aTree + 0.0005));
+  vec4 d0 = texelFetch(uTreeData, ivec2(index, 0), 0);
+  if (aGrow.w < 0.25) return d0.xyz;
+  float age = d0.w;
+  float g = clamp((age - aGrow.x) / max(aGrow.y - aGrow.x, 0.004), 0.0, 1.0);
+  p = mix(aPivot, p, g);
+  vec3 rel = (p - d0.xyz) * (0.5 + 0.5 * age) * min(1.0, age * 20.0);
+  rel.y = (rel.y - uPile.x) * uPile.y;
+  rel.xz *= uPile.z;
+  return d0.xyz + rel;
+}
+`;
+const PILE_BEGIN = /* glsl */ `vec3 transformed = fallenCrown(position);`;
 
 // Instanced vegetation: bends from its base with gusts crossing the scene, and picks its
 // colour column in the atlas per instance (seasons, petals).
@@ -250,6 +273,9 @@ export interface SceneMaterials {
   vegetation: THREE.MeshLambertMaterial;
   tree: THREE.MeshLambertMaterial;
   treeDepth: THREE.MeshDepthMaterial;
+  /** The crown fallen from a tree (#172), shaped by `pile`. */
+  treePile: THREE.MeshLambertMaterial;
+  pile: { value: THREE.Vector3 };
   water: THREE.MeshLambertMaterial;
   waterUniforms: {
     uWave: { value: number };
@@ -312,6 +338,13 @@ export function createMaterials(atlas: THREE.Texture, seed: number): SceneMateri
     ...treePatch,
     key: 'tree-depth',
   });
+  const pile = { value: new THREE.Vector3(0, 1, 1) };
+  const treePile = patch(new THREE.MeshLambertMaterial({ map: atlas }), {
+    key: 'tree-pile',
+    uniforms: { ...treePatch.uniforms, uPile: pile },
+    vertexHeader: PILE_HEADER,
+    beginVertex: PILE_BEGIN,
+  });
   const water = patch(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), {
     key: 'water',
     uniforms: {
@@ -331,12 +364,14 @@ export function createMaterials(atlas: THREE.Texture, seed: number): SceneMateri
     vegetation: veiled(vegetation),
     tree: veiled(tree),
     treeDepth,
+    treePile: veiled(treePile),
+    pile,
     water: veiled(water),
     waterUniforms,
     treeData,
     windowGlow,
     dispose() {
-      for (const m of [solid, vegetation, tree, treeDepth, water]) m.dispose();
+      for (const m of [solid, vegetation, tree, treeDepth, treePile, water]) m.dispose();
       noise.dispose();
     },
   };

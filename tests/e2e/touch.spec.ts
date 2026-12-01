@@ -153,3 +153,110 @@ test('la nuit, les animaux dorment sauf le loup ; touchée, la biche se lève ; 
   await expect.poll(sleepers).toEqual(['Deer:true', 'Fox:true', 'Wolf:false']);
   expect(errors).toEqual([]);
 });
+
+test('secrets du paysage : la biche fusée, l’arbre qui perd tout, une fois à la fois, jamais pendant une question (#172)', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./?seed=3&name=');
+  await page.evaluate(() => window.__numebois!.ready);
+  await loadSave(page, {
+    version: 6,
+    savedAt: '2026-11-24T10:00:00.000Z',
+    leaves: 0,
+    seeds: 0,
+    trailLength: 'short',
+    painting: {
+      biome: 'clearing',
+      seed: 3,
+      stage: 5,
+      season: 'summer',
+      seasons: ['summer'],
+      night: 'none',
+      elements: [0, 1, 2, 3, 4, 5, 6].map((slot) => ({ slot, day: 1 })),
+      animals: ['Deer', 'Fox'],
+    },
+    progress: [],
+    facts: [],
+    history: [],
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await expect(page.locator('#walk')).toBeVisible();
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__numebois!.view())).active)
+    .toBe(true);
+  const find = async (name: string) =>
+    (await page.evaluate(() => window.__numebois!.animals())).find((a) => a.name === name)!;
+  // Sent at once: awaited one by one, each waits for a frame of the software renderer.
+  const rapid = async (x: number, y: number) => {
+    const sent: Promise<unknown>[] = [];
+    for (let i = 0; i < 5; i++) {
+      sent.push(
+        cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }),
+        cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+      );
+    }
+    await Promise.all(sent);
+  };
+
+  // Five quick touches on the doe: she jumps, then shoots up like a rocket.
+  const doe = await find('Deer');
+  // Her highest point on the screen, watched in the page: a poll could miss it under load.
+  await page.evaluate(() => {
+    const probe = window.__numebois!;
+    const watched = globalThis as unknown as { rise: number };
+    const start = probe.animals().find((a) => a.name === 'Deer')!.y;
+    watched.rise = 0;
+    setInterval(() => {
+      const now = probe.animals().find((a) => a.name === 'Deer')!.y;
+      watched.rise = Math.max(watched.rise, start - now);
+    }, 16);
+  });
+  await rapid(doe.x, doe.y);
+  await expect
+    .poll(() => touches(page))
+    .toEqual([
+      { kind: 'animal', name: 'Deer' },
+      { kind: 'rocket', name: 'Deer' },
+    ]);
+  // One rocket at a time: the fox only jumps.
+  const fox = await find('Fox');
+  await rapid(fox.x, fox.y);
+  await expect.poll(async () => (await touches(page)).length).toBe(3);
+  expect((await touches(page)).at(-1)).toEqual({ kind: 'animal', name: 'Fox' });
+  await expect
+    .poll(() => page.evaluate(() => (globalThis as unknown as { rise: number }).rise))
+    .toBeGreaterThan(100);
+
+  // Five quick touches on a tree of the child: it loses everything; touched again, nothing.
+  let bare: { x: number; y: number } | null = null;
+  for (const slot of [0, 1, 2, 3, 4, 5, 6]) {
+    const point = (await page.evaluate((n) => window.__numebois!.slot(n), slot))!;
+    if (point.y < 140 || point.y > 560 || point.x < 120 || point.x > 1160) continue;
+    await rapid(point.x, point.y);
+    const after = await touches(page);
+    if (after.at(-1)?.kind === 'bare') {
+      bare = point;
+      break;
+    }
+  }
+  expect(bare).not.toBeNull();
+  const count = (await touches(page)).length;
+  await rapid(bare!.x, bare!.y);
+  await page.waitForTimeout(300);
+  expect(await touches(page)).toHaveLength(count);
+
+  // During a question, quick touches do nothing either.
+  await startTrail(page);
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__numebois!.view())).active)
+    .toBe(false);
+  const still = await find('Fox');
+  await rapid(still.x, still.y);
+  await rapid(bare!.x, bare!.y);
+  await page.waitForTimeout(300);
+  expect(await touches(page)).toHaveLength(count);
+  expect(errors).toEqual([]);
+});

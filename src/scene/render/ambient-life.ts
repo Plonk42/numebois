@@ -61,6 +61,31 @@ const RUN_RADII = [1, 0.75, 0.55];
 const RUN_SIDES = [0, 1, -1, 2, -2, 3, -3, 4].map((k) => (k * Math.PI) / 4);
 const TAU = Math.PI * 2;
 
+/**
+ * The animal rocket (#172): it tips up onto its tail and shakes for IGNITE seconds, shoots up
+ * for ASCENT seconds, loops the loop sideways to the camera in LOOP seconds, then comes down
+ * under a parachute in DESCENT seconds, back where it was, swinging less and less.
+ */
+const IGNITE = 0.5;
+const ASCENT = 0.8;
+const LOOP = 1.1;
+const DESCENT = 2.2;
+export const ROCKET_SECONDS = IGNITE + ASCENT + LOOP + DESCENT;
+/** Seconds for the parachute to open, to fold at the landing, and for the animal to sit up. */
+const CHUTE_OPEN = 0.35;
+const CHUTE_FOLD = 0.35;
+const UPRIGHT = 0.4;
+const LAND_TURN = 0.6;
+/** Climb and loop radius, as shares of the animal's height plus a share of a tree. */
+const CLIMB = [3.5, 2.5] as const;
+const LOOP_RADIUS = [1.1, 0.8] as const;
+/** Cords of the parachute, from the animal's back to the canopy's rim, as shares of its height. */
+const CORDS = 1.1;
+/** A puff of smoke every SMOKE_STEP seconds from SMOKE_FROM until the end of the loop. */
+const SMOKE_FROM = 0.15;
+const SMOKE_STEP = 0.08;
+export const SMOKE_PUFFS = Math.ceil((IGNITE + ASCENT + LOOP - SMOKE_FROM) / SMOKE_STEP);
+
 interface Point {
   x: number;
   y: number;
@@ -451,6 +476,147 @@ interface Reaction {
   length: number;
   /** Woken up at night: it gets up and lies down again. */
   wakes: boolean;
+  /** Shot up like a rocket (#172). */
+  rocket: Rocket | null;
+}
+
+/** The flight of the animal rocket, from where it takes off back to its place (#172). */
+export interface Rocket {
+  /** Feet and heading at the take-off, wherever its reaction to a touch had taken it. */
+  from: Point;
+  fromYaw: number;
+  /** Feet and heading at its place in its day, where it lands. */
+  home: Point;
+  homeYaw: number;
+  /** Heading of the flight: sideways to the camera, towards the middle of the painting. */
+  yaw: number;
+  /** Centre of the body above the feet and ahead of them, standing. */
+  center: { y: number; z: number };
+  /** Lift of the centre once on its tail, so that the tail stays above the ground. */
+  lift: number;
+  rise: number;
+  radius: number;
+  /** From the back to the parachute's canopy. */
+  cords: number;
+  /** Back of the body, behind the feet: where the smoke comes from. */
+  tail: number;
+}
+
+/** Where the rocket is: its feet, its angles (order YXZ), and how open its parachute is. */
+export interface Flight {
+  x: number;
+  y: number;
+  z: number;
+  pitch: number;
+  yaw: number;
+  roll: number;
+  /** 0 without the parachute, 1 open (a little more as it pops). */
+  chute: number;
+}
+
+/** `v` turned by the angles of a body (Euler order YXZ, as `rotation.order`). */
+export function turned(
+  pitch: number,
+  yaw: number,
+  roll: number,
+  v: { x: number; y: number; z: number },
+): { x: number; y: number; z: number } {
+  // Roll around z, then pitch around x, then heading around y.
+  const x1 = v.x * Math.cos(roll) - v.y * Math.sin(roll);
+  const y1 = v.x * Math.sin(roll) + v.y * Math.cos(roll);
+  const y2 = y1 * Math.cos(pitch) - v.z * Math.sin(pitch);
+  const z2 = y1 * Math.sin(pitch) + v.z * Math.cos(pitch);
+  return {
+    x: x1 * Math.cos(yaw) + z2 * Math.sin(yaw),
+    y: y2,
+    z: -x1 * Math.sin(yaw) + z2 * Math.cos(yaw),
+  };
+}
+
+/** The rocket `local` seconds after the touch: a pure function of the time. */
+export function rocketPose(r: Rocket, local: number, out: Flight): Flight {
+  const t = Math.max(0, Math.min(ROCKET_SECONDS, local));
+  const start = turned(0, r.fromYaw, 0, { x: 0, ...r.center });
+  const lifted = { x: r.from.x + start.x, y: r.from.y + start.y, z: r.from.z + start.z };
+  const forward = { x: Math.sin(r.yaw), z: Math.cos(r.yaw) };
+  let cx: number;
+  let cy: number;
+  let cz: number;
+  let pitch: number;
+  let yaw = r.yaw;
+  let roll = 0;
+  out.chute = 0;
+  if (t < IGNITE) {
+    // On its tail, shaking.
+    const k = smooth(t / IGNITE);
+    yaw = r.fromYaw + wraps(r.yaw - r.fromYaw) * k;
+    pitch = (-Math.PI / 2) * k;
+    const shake = 0.04 * r.center.y * Math.sin(t * 70) * k;
+    cx = lifted.x + forward.z * shake;
+    cy = lifted.y + r.lift * k;
+    cz = lifted.z - forward.x * shake;
+  } else if (t < IGNITE + ASCENT) {
+    const u = (t - IGNITE) / ASCENT;
+    pitch = -Math.PI / 2;
+    cx = lifted.x;
+    cy = lifted.y + r.lift + r.rise * u * u;
+    cz = lifted.z;
+  } else if (t < IGNITE + ASCENT + LOOP) {
+    // Up, over towards `forward`, down and up again: the body follows the circle.
+    const a = (TAU * (t - IGNITE - ASCENT)) / LOOP;
+    pitch = a - Math.PI / 2;
+    const ahead = r.radius * (1 - Math.cos(a));
+    cx = lifted.x + forward.x * ahead;
+    cy = lifted.y + r.lift + r.rise + r.radius * Math.sin(a);
+    cz = lifted.z + forward.z * ahead;
+  } else {
+    const local = t - IGNITE - ASCENT - LOOP;
+    const u = local / DESCENT;
+    // It sits up, still turning the way of the loop.
+    pitch = (3 * Math.PI) / 2 + (Math.PI / 2) * smooth(Math.min(1, local / UPRIGHT)) - TAU;
+    yaw =
+      r.yaw + wraps(r.homeYaw - r.yaw) * smooth(clamp01((local - DESCENT + LAND_TURN) / LAND_TURN));
+    const end = turned(0, r.homeYaw, 0, { x: 0, ...r.center });
+    // Slower and slower down to the ground: a soft landing.
+    const e = 1 - (1 - u) * (1 - u);
+    const top = { x: lifted.x, y: lifted.y + r.lift + r.rise, z: lifted.z };
+    // Swinging under the canopy, less and less.
+    roll = 0.35 * Math.sin(u * TAU * 1.5) * (1 - u);
+    const reach = r.cords + r.center.y;
+    const side = reach * Math.sin(roll);
+    cx = top.x + (r.home.x + end.x - top.x) * e + Math.cos(yaw) * side;
+    cy = top.y + (r.home.y + end.y - top.y) * e + reach * (1 - Math.cos(roll));
+    cz = top.z + (r.home.z + end.z - top.z) * e - Math.sin(yaw) * side;
+    const open = Math.min(1, local / CHUTE_OPEN);
+    // Pops open with an overshoot, folds as the feet touch the ground.
+    const pop = 1 + 2.7 * (open - 1) ** 3 + 1.7 * (open - 1) ** 2;
+    out.chute = pop * (1 - smooth(clamp01((local - DESCENT + CHUTE_FOLD) / CHUTE_FOLD)));
+  }
+  const c = turned(pitch, yaw, roll, { x: 0, ...r.center });
+  out.x = cx - c.x;
+  out.y = cy - c.y;
+  out.z = cz - c.z;
+  out.pitch = pitch;
+  out.yaw = yaw;
+  out.roll = roll;
+  return out;
+}
+
+/** What the animal rocket needs to show its flight: a parachute and smoke (#172). */
+export interface RocketKit {
+  /** The parachute model, its harness at the origin and 1 high to the rim. */
+  parachute: THREE.Object3D;
+  blow(x: number, y: number, z: number, size: number, time: number): void;
+}
+
+interface HerdEntry {
+  member: HerdMember;
+  body: AnimalBody;
+  /** Time spent reacting to touches, out of the animal's day. */
+  held: number;
+  reaction: Reaction | null;
+  /** Puffs of smoke blown by its rocket so far. */
+  puffs: number;
 }
 
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
@@ -461,13 +627,7 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 export class Herd {
   readonly group = new THREE.Group();
   triangles = 0;
-  private readonly bodies: {
-    member: HerdMember;
-    body: AnimalBody;
-    /** Time spent reacting to touches, out of the animal's day. */
-    held: number;
-    reaction: Reaction | null;
-  }[] = [];
+  private readonly bodies: HerdEntry[] = [];
   private readonly state: AnimalState = {
     x: 0,
     y: 0,
@@ -479,11 +639,14 @@ export class Herd {
     fadingTime: 0,
     blend: 1,
   };
+  private readonly flight: Flight = { x: 0, y: 0, z: 0, pitch: 0, yaw: 0, roll: 0, chute: 0 };
+  private readonly puff: Flight = { ...this.flight };
 
   constructor(
     private readonly library: AnimalLibrary,
     members: readonly HerdMember[],
     private readonly terrain: Terrain,
+    private readonly kit: RocketKit | null = null,
   ) {
     this.group.name = 'herd';
     for (const member of members) this.add(member);
@@ -496,8 +659,10 @@ export class Herd {
   add(member: HerdMember): void {
     const body = this.library.create(member.name);
     body.object.scale.setScalar(member.scale);
+    // Heading, then nose up or down, then rolled: the rocket needs all three (#172).
+    body.object.rotation.order = 'YXZ';
     this.group.add(body.object);
-    this.bodies.push({ member, body, held: 0, reaction: null });
+    this.bodies.push({ member, body, held: 0, reaction: null, puffs: 0 });
     this.triangles += body.triangles;
   }
 
@@ -541,7 +706,16 @@ export class Herd {
     const { name } = entry.member;
     if (entry.member.asleep) {
       const length = 2 * (RISE + TURN_TO) + LOOK;
-      entry.reaction = { start: time, frozen, yaw, jump: 0, run: null, length, wakes: true };
+      entry.reaction = {
+        start: time,
+        frozen,
+        yaw,
+        jump: 0,
+        run: null,
+        length,
+        wakes: true,
+        rocket: null,
+      };
       return length;
     }
     const run = planRun(this.terrain, name, s, yaw, index % 2 === 0 ? 1 : -1);
@@ -554,8 +728,70 @@ export class Herd {
       run,
       length: 2 * TURN_TO + jump + (run ? run.seconds + REST : LOOK),
       wakes: false,
+      rocket: null,
     };
     return entry.reaction.length;
+  }
+
+  /** Whether the animal `index` is flying as a rocket. */
+  flying(index: number, time: number): boolean {
+    const r = this.bodies[index]?.reaction;
+    return !!r?.rocket && time < r.start + r.length;
+  }
+
+  /**
+   * The animal `index` shoots up like a rocket (#172), even in the middle of its reaction to a
+   * touch, loops the loop sideways to `toward` and comes back to its place under a parachute.
+   * False while a rocket flies: one at a time in the sky.
+   */
+  rocket(index: number, time: number, toward: { x: number; z: number }): boolean {
+    const entry = this.bodies[index];
+    if (!entry || this.bodies.some((_, i) => this.flying(i, time))) return false;
+    const { member, body } = entry;
+    const old = entry.reaction;
+    // Its day stays stopped where the touch found it.
+    if (old) entry.held += Math.min(time - old.start, old.length);
+    const frozen = time - entry.held;
+    const s = animalState(member, frozen, this.state);
+    const from = { ...body.object.position };
+    // Sideways to the camera, towards the middle of the painting.
+    const dx = toward.x - from.x;
+    const dz = toward.z - from.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const way = dz * from.x - dx * from.z > 0 ? -1 : 1;
+    const info = ANIMALS[member.name];
+    const height = (info.max[1] - info.min[1]) * member.scale;
+    const center = {
+      y: ((info.min[1] + info.max[1]) / 2) * member.scale,
+      z: ((info.min[2] + info.max[2]) / 2) * member.scale,
+    };
+    const half = ((info.max[2] - info.min[2]) / 2) * member.scale;
+    const tree = Math.sqrt(Math.max(1, this.terrain.extent.x / FIRST_EXTENT));
+    entry.puffs = 0;
+    entry.reaction = {
+      start: time,
+      frozen,
+      yaw: s.yaw,
+      jump: ANIMALS[member.name].clips.jump,
+      run: null,
+      length: ROCKET_SECONDS,
+      wakes: false,
+      rocket: {
+        from,
+        fromYaw: body.object.rotation.y,
+        home: { x: s.x, y: s.y, z: s.z },
+        homeYaw: s.yaw,
+        yaw: Math.atan2((way * dz) / d, (-way * dx) / d),
+        center,
+        lift: Math.max(0, half - center.y) + 0.05 * height,
+        rise: CLIMB[0] * height + CLIMB[1] * tree,
+        radius: LOOP_RADIUS[0] * height + LOOP_RADIUS[1] * tree,
+        cords: CORDS * height,
+        tail: info.min[2] * member.scale,
+      },
+    };
+    if (this.kit) this.group.add(this.kit.parachute);
+    return true;
   }
 
   update(time: number): void {
@@ -565,16 +801,18 @@ export class Herd {
       if (reaction && time >= reaction.start + reaction.length) {
         entry.held += reaction.length;
         entry.reaction = null;
+        if (reaction.rocket && this.kit) this.group.remove(this.kit.parachute);
       }
       const r = entry.reaction;
       animalState(member, r ? r.frozen : time - entry.held, s);
       body.object.position.set(s.x, s.y, s.z);
       if (r) {
-        if (r.wakes) this.poseWaking(body, r, time - r.start, s);
+        if (r.rocket) this.poseRocket(entry, r, r.rocket, time, s);
+        else if (r.wakes) this.poseWaking(body, r, time - r.start, s);
         else this.poseReaction(body, r, time - r.start, s);
         continue;
       }
-      body.object.rotation.y = s.yaw;
+      body.object.rotation.set(0, s.yaw, 0);
       body.pose(s.clip, s.clipTime, s.blend);
       if (s.fading) body.pose(s.fading, s.fadingTime, 1 - s.blend);
       body.apply();
@@ -623,6 +861,41 @@ export class Herd {
     body.pose('jump', Math.max(0, Math.min(jumpTime, r.jump - 1e-3)), own * jump);
     body.pose('gallop', Math.max(0, local - runStart + 0.2), own * gallop);
     body.apply();
+  }
+
+  /** Up, round and down under its parachute, in mid-jump, blowing smoke until the parachute. */
+  private poseRocket(
+    entry: HerdEntry,
+    r: Reaction,
+    rocket: Rocket,
+    time: number,
+    s: AnimalState,
+  ): void {
+    const { body } = entry;
+    const local = time - r.start;
+    const f = rocketPose(rocket, local, this.flight);
+    body.object.position.set(f.x, f.y, f.z);
+    body.object.rotation.set(f.pitch, f.yaw, f.roll);
+    const own = clamp01(Math.min(local / BLEND, (r.length - local) / BLEND));
+    body.pose(s.clip, s.clipTime, 1 - own);
+    body.pose('jump', r.jump * 0.45, own);
+    body.apply();
+    if (!this.kit) return;
+    const size = 0.9 * rocket.center.y;
+    for (; entry.puffs < SMOKE_PUFFS; entry.puffs++) {
+      const at = SMOKE_FROM + entry.puffs * SMOKE_STEP;
+      if (at > local) break;
+      const p = rocketPose(rocket, at, this.puff);
+      const tail = turned(p.pitch, p.yaw, p.roll, { x: 0, y: rocket.center.y, z: rocket.tail });
+      this.kit.blow(p.x + tail.x, p.y + tail.y, p.z + tail.z, size, r.start + at);
+    }
+    const chute = this.kit.parachute;
+    chute.visible = f.chute > 0.01;
+    if (!chute.visible) return;
+    const back = turned(f.pitch, f.yaw, f.roll, { x: 0, y: rocket.center.y * 1.7, z: 0 });
+    chute.position.set(f.x + back.x, f.y + back.y, f.z + back.z);
+    chute.rotation.set(f.pitch, f.yaw, f.roll, 'YXZ');
+    chute.scale.setScalar(rocket.cords * f.chute);
   }
 
   /** Up from its sleep, a look at the child, and down again: the blend of the clips does it. */

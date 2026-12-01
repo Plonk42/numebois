@@ -10,7 +10,7 @@ import { composeScene, compositionTriangles } from './compose';
 import { LAST_STAGE, type SceneDescription } from './description';
 import { bufferGeometryOf, triangleCount } from './mesh-data';
 import { candidateSlots, childTreeAge } from './populate';
-import { GENERATED_DRIFTERS } from './props';
+import { GENERATED_DRIFTERS, parachute } from './props';
 import { Backdrop, BACKDROP_TRIANGLES } from './render/backdrop';
 import { EAGLE_SCALE, soarPose } from './render/soaring';
 import { cabin, cabinAt, cablewayMesh, ROPE_OVER } from './cableway';
@@ -20,6 +20,7 @@ import {
   animalState,
   Herd,
   planHerd,
+  SMOKE_PUFFS,
   type AnimalState,
   type HerdMember,
 } from './render/ambient-life';
@@ -45,6 +46,7 @@ import {
   Lamps,
   Leaves,
   Rainbow,
+  Smoke,
   SunRays,
   type Flapper,
   type GlowParticle,
@@ -52,6 +54,17 @@ import {
 } from './render/particles';
 import type { QualitySettings } from './render/quality';
 import { ambienceFor, type Ambience } from './render/richness';
+import {
+  BARE_FALL,
+  BARE_SECONDS,
+  bareAt,
+  EAGLE_LOOP_RADIUS,
+  EAGLE_LOOP_SECONDS,
+  pileAt,
+  RAPID_TAPS,
+  TapStreak,
+  type Pile,
+} from './render/secrets';
 import { Clouds, Sky } from './render/sky';
 import { APPROACH_ARRIVAL_SECONDS, APPROACH_SECONDS, type Stage } from './render/stage';
 import type { Drifter, Terrain } from './terrain/types';
@@ -74,8 +87,23 @@ const sway = (t: number) => 0.14 * Math.sin(t * 15) * Math.exp(-t * 3);
 const WINDOW_GLOW = new THREE.Color().setRGB(2.6, 1.4, 0.5);
 const LAMP_COLOR = new THREE.Color(0xffb04a);
 
-/** What a touch of the child made react (#28). */
-export type Touched = { kind: 'animal'; name: AnimalName } | { kind: 'plant' };
+/** What a touch of the child made react (#28), or the secret that many quick touches set off (#172). */
+export type Touched =
+  | { kind: 'animal'; name: AnimalName }
+  | { kind: 'plant' }
+  | { kind: 'rocket'; name: AnimalName }
+  | { kind: 'bare' }
+  | { kind: 'loop' };
+
+/** Something the child may touch: its reaction, and its secret if it has one. */
+interface Target {
+  /** The same thing touched again has the same key. */
+  key: string;
+  react(): Touched | null;
+  secret?(): Touched | null;
+  /** Showing its secret: no touch counts. */
+  busy?(): boolean;
+}
 
 function foliagePalette(season: Season): readonly SwatchName[] {
   switch (season) {
@@ -173,6 +201,14 @@ export class Painting {
   >();
   private readonly swaying: { tree: number; slot: number; start: number }[] = [];
   private readonly touchPoint = new THREE.Vector3();
+  private readonly streak = new TapStreak();
+  /** The tree that lost its foliage (#172): one at a time. */
+  private bare: { tree: number; start: number; bottom: number; landed: boolean } | null = null;
+  private readonly pile: Pile = { drop: 0, squash: 1, spread: 1 };
+  private readonly smoke: Smoke;
+  private readonly parachute: THREE.Mesh;
+  /** Eagles looping the loop (#172): when each started. */
+  private readonly loops = new Map<number, number>();
   private readonly sprouting: { slot: number; start: number }[] = [];
   private readonly spinners: { pivot: THREE.Group; speed: number }[] = [];
   private readonly drifters: { mesh: THREE.Mesh; drifter: Drifter }[] = [];
@@ -352,7 +388,7 @@ export class Painting {
     this.slotTrees = planting.slotTrees;
     this.candidates = candidateSlots(terrain, description);
     this.forest = new Forest(planting.trees, assets, season, materials);
-    this.root.add(this.forest.mesh);
+    this.root.add(this.forest.mesh, this.forest.pile);
 
     this.batch = composition.batch;
     // Small rocks, logs and bushes cast no shadow: barely visible from the camera, and costly.
@@ -382,10 +418,19 @@ export class Painting {
       );
     }
 
+    // The animal rocket's parachute and smoke (#172): out of sight until one flies.
+    this.smoke = new Smoke(SMOKE_PUFFS + 2, seed, materials.shared);
+    this.parachute = new THREE.Mesh(bufferGeometryOf(parachute()), materials.solid);
+    this.parachute.name = 'parachute';
+    this.disposables.push(this.smoke, { dispose: () => this.parachute.geometry.dispose() });
     this.herd = new Herd(
       animals,
       planHerd(terrain, description.animals, seed, ambience.night),
       terrain,
+      {
+        parachute: this.parachute,
+        blow: (x, y, z, size, time) => this.smoke.blow(x, y, z, size, time),
+      },
     );
     this.root.add(this.herd.group);
 
@@ -595,7 +640,7 @@ export class Painting {
     }
     const foam = new Foam(puffs, seed, shared);
     this.disposables.push(foam);
-    effects.push(foam.mesh);
+    effects.push(foam.mesh, this.smoke.mesh);
 
     if (ambience.sunRays > 0 && quality.sunRays) {
       const rays = new SunRays(
@@ -798,17 +843,24 @@ export class Painting {
     return this.herd.spots();
   }
 
+  /** Where the eagles fly (or sleep, at night). */
+  eagleSpots(): THREE.Vector3[] {
+    return this.soarers.map(({ object }) => object.position.clone());
+  }
+
   /**
    * A touch of the child at (x, y), CSS pixels on the canvas (#28): the animal or the plant
    * nearest to it reacts. An animal jumps (`Herd.react`); a tree or a grove sways and throws
-   * a few leaves. Null when nothing is in reach or it already reacts.
+   * a few leaves. RAPID_TAPS quick touches in a row on the same thing set off its secret
+   * (#172): the animal shoots up like a rocket, the tree loses all its foliage, the eagle
+   * loops the loop. Null when nothing is in reach or it already reacts.
    */
   touch(x: number, y: number, time: number): Touched | null {
     const camera = this.stage.camera;
     const width = this.stage.canvas.clientWidth;
     const height = this.stage.canvas.clientHeight;
     const p = this.touchPoint;
-    const best = { score: 1, react: null as (() => Touched | null) | null };
+    const best = { score: 1, target: null as Target | null };
     /**
      * Distance from the touch to the upright stroke `tall` high at (px, py, pz), in reaches:
      * `girth` of its length on the screen around it (an animal is as long as it is tall).
@@ -819,7 +871,7 @@ export class Painting {
       pz: number,
       tall: number,
       girth: number,
-      react: () => Touched | null,
+      target: Target,
     ) => {
       p.set(px, py, pz).project(camera);
       if (p.z > 1) return;
@@ -837,29 +889,112 @@ export class Painting {
       const score = distance / Math.max(TOUCH_PX, girth * length);
       if (score < best.score) {
         best.score = score;
-        best.react = react;
+        best.target = target;
       }
     };
     // Animals first: they win a tie.
-    this.herd
-      .spots()
-      .forEach((spot, i) =>
-        consider(spot.x, spot.y, spot.z, spot.height, 0.8, () =>
+    this.herd.spots().forEach((spot, i) =>
+      consider(spot.x, spot.y, spot.z, spot.height, 0.8, {
+        key: `animal:${i}`,
+        react: () =>
           this.herd.react(i, time, camera.position) ? { kind: 'animal', name: spot.name } : null,
-        ),
-      );
+        secret: () =>
+          this.herd.rocket(i, time, camera.position) ? { kind: 'rocket', name: spot.name } : null,
+        busy: () => this.herd.flying(i, time),
+      }),
+    );
     this.forest.trees.forEach((tree, i) => {
       const age = this.forest.age(i);
       if (age <= 0.05) return;
       const tall = this.forest.infos[i].height * Math.max(0.3, Math.min(1, age));
-      consider(tree.x, tree.y, tree.z, tall, 0.3, () => this.sway(i, -1, tall, time));
+      consider(tree.x, tree.y, tree.z, tall, 0.3, {
+        key: `tree:${i}`,
+        react: () => this.sway(i, -1, tall, time),
+        secret: () => this.strip(i, time),
+        busy: () => this.bare?.tree === i,
+      });
     });
     for (const slot of this.groves.keys()) {
       const point = this.slotPoint(slot);
-      if (point)
-        consider(point.x, point.y, point.z, 1.5, 0.6, () => this.sway(-1, slot, 1.5, time));
+      if (point) {
+        consider(point.x, point.y, point.z, 1.5, 0.6, {
+          key: `grove:${slot}`,
+          react: () => this.sway(-1, slot, 1.5, time),
+        });
+      }
     }
-    return best.react?.() ?? null;
+    // Asleep on their summits at night, they are left in peace.
+    if (!this.ambience.night) {
+      this.soarers.forEach(({ object, drifter }, i) => {
+        const size = drifter.scale * EAGLE_SCALE * 2;
+        const { x: ex, y: ey, z: ez } = object.position;
+        consider(ex, ey - size / 2, ez, size, 0.8, {
+          key: `eagle:${i}`,
+          react: () => null,
+          secret: () => this.loopTheLoop(i, time),
+          busy: () => this.loops.has(i),
+        });
+      });
+    }
+    const target = best.target;
+    if (!target) return null;
+    // Touches during its secret do not count towards the next one: no secret in a loop.
+    if (target.busy?.()) {
+      this.streak.reset();
+      return null;
+    }
+    if (this.streak.tap(target.key, time) >= RAPID_TAPS && target.secret) {
+      const secret = target.secret();
+      if (secret) {
+        this.streak.reset();
+        return secret;
+      }
+    }
+    return target.react();
+  }
+
+  /**
+   * The tree loses all its foliage at once (#172): the crown falls in a heap at its foot,
+   * squashes and bounces, then melts away while the foliage grows back. One tree at a time.
+   */
+  private strip(tree: number, time: number): Touched | null {
+    if (this.bare || this.growing.some((g) => g.tree === tree)) return null;
+    for (let i = this.swaying.length - 1; i >= 0; i--) {
+      if (this.swaying[i].tree === tree) this.swaying.splice(i, 1);
+    }
+    this.forest.setStretch(tree, 1);
+    this.bare = { tree, start: time, bottom: this.forest.crownBottom(tree), landed: false };
+    this.forest.showPile(tree);
+    this.updateBare(time);
+    return { kind: 'bare' };
+  }
+
+  private updateBare(time: number): void {
+    const bare = this.bare;
+    if (!bare) return;
+    const t = time - bare.start;
+    if (t >= BARE_SECONDS) {
+      this.forest.setBare(bare.tree, 0);
+      this.forest.showPile(null);
+      this.bare = null;
+      return;
+    }
+    const pile = pileAt(t, bare.bottom, this.pile);
+    this.materials.pile.value.set(pile.drop, pile.squash, pile.spread);
+    this.forest.setBare(bare.tree, bareAt(t));
+    if (!bare.landed && t >= BARE_FALL) {
+      // Plop: a few leaves fly up from the heap.
+      bare.landed = true;
+      const spot = this.forest.trees[bare.tree];
+      this.burstOrigin.set(spot.x, spot.y + 0.3, spot.z);
+      this.leaves.burst(this.burstOrigin, time);
+    }
+  }
+
+  /** The eagle loops the loop where it flies (#172). */
+  private loopTheLoop(index: number, time: number): Touched | null {
+    this.loops.set(index, time);
+    return { kind: 'loop' };
   }
 
   /** A tree (or a grove: `slot`) sways and a few leaves fly out of it. */
@@ -904,6 +1039,8 @@ export class Painting {
     if (this.followed && time > this.followed.until) this.followed = null;
     this.follow(time);
     this.herd.update(time);
+    this.smoke.update(time);
+    this.updateBare(time);
     for (const s of this.spinners) s.pivot.rotation.z = time * s.speed;
     this.cabins.forEach((mesh, index) => {
       const pose = cabinAt(this.terrain.cableway!, index, time);
@@ -912,6 +1049,19 @@ export class Painting {
     });
     this.soarers.forEach(({ object, body, drifter }, index) => {
       const pose = soarPose(drifter, index, time, this.ambience.night);
+      const loop = this.loops.get(index);
+      if (loop !== undefined) {
+        // Round in the plane of its flight, nose first: a dive, under and up again, since
+        // eagles fly near the top of the view.
+        const u = Math.min(1, (time - loop) / EAGLE_LOOP_SECONDS);
+        const a = TAU * u * u * (3 - 2 * u);
+        const radius = EAGLE_LOOP_RADIUS * drifter.scale * EAGLE_SCALE * 2;
+        pose.x += Math.sin(pose.yaw) * radius * Math.sin(a);
+        pose.y -= radius * (1 - Math.cos(a));
+        pose.z += Math.cos(pose.yaw) * radius * Math.sin(a);
+        pose.pitch += a;
+        if (u >= 1) this.loops.delete(index);
+      }
       object.position.set(pose.x, pose.y, pose.z);
       object.rotation.set(pose.pitch, pose.yaw, pose.roll);
       if (!body) return;
