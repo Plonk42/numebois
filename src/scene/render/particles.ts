@@ -484,6 +484,104 @@ export class Foam {
   }
 }
 
+const SMOKE_LIFE = 1.3;
+const SMOKE_VERTEX = /* glsl */ `
+attribute vec4 aPuff;
+attribute vec2 aSeed;
+uniform float uTime;
+uniform float uSize;
+varying vec3 vColor;
+varying float vDepth;
+
+void main() {
+  // Blown at aPuff.xyz at time aPuff.w: swells, rises and drifts away, then shrinks.
+  float age = uTime - aPuff.w;
+  float grow = age >= 0.0 && age < ${SMOKE_LIFE.toFixed(1)}
+    ? (0.35 + 0.65 * smoothstep(0.0, 0.35, age)) * (1.0 - smoothstep(0.5, ${SMOKE_LIFE.toFixed(1)}, age))
+    : 0.0;
+  float a = aSeed.x * 6.283;
+  vec3 center = aPuff.xyz + vec3(cos(a) * 0.4, 0.5 + 0.3 * aSeed.y, sin(a) * 0.4) * age * uSize;
+  vec3 world = center + position * grow * uSize * (0.7 + 0.5 * aSeed.y);
+  vColor = mix(vec3(0.66, 0.68, 0.74), vec3(1.0), 0.45 + 0.55 * normal.y);
+  vec4 mv = modelViewMatrix * vec4(world, 1.0);
+  vDepth = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}
+`;
+
+/**
+ * Puffs of smoke blown one by one along a path (the animal rocket, #172): opaque low-poly
+ * puffs like the foam. Drawn once empty, so the shader is ready before the first one, then
+ * only while one lives.
+ */
+export class Smoke {
+  readonly mesh: THREE.Mesh;
+  private readonly material: THREE.ShaderMaterial;
+  private readonly geometry: THREE.InstancedBufferGeometry;
+  private readonly puffs: THREE.InstancedBufferAttribute;
+  private next = 0;
+  private until = -Infinity;
+
+  constructor(
+    readonly count: number,
+    seed: number,
+    shared: { uTime: { value: number } },
+  ) {
+    const rng = new Rng(seed).fork('smoke');
+    const base = new THREE.IcosahedronGeometry(1, 0);
+    const geometry = new THREE.InstancedBufferGeometry();
+    geometry.setAttribute('position', base.getAttribute('position'));
+    geometry.setAttribute('normal', base.getAttribute('normal'));
+    base.dispose();
+    const puffs = new Float32Array(count * 4);
+    const seeds = new Float32Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      puffs[i * 4 + 3] = -100;
+      seeds.set([rng.next(), rng.next()], i * 2);
+    }
+    this.puffs = new THREE.InstancedBufferAttribute(puffs, 4);
+    geometry.setAttribute('aPuff', this.puffs);
+    geometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 2));
+    geometry.instanceCount = 0;
+    this.geometry = geometry;
+    this.material = new THREE.ShaderMaterial({
+      vertexShader: SMOKE_VERTEX,
+      fragmentShader: FLAT_FRAGMENT,
+      uniforms: { uTime: shared.uTime, uSize: { value: 1 }, ...fogUniforms() },
+    });
+    this.mesh = new THREE.Mesh(geometry, this.material);
+    this.mesh.frustumCulled = false;
+    this.mesh.name = 'smoke';
+    this.mesh.onAfterRender = () => {
+      if (geometry.instanceCount === 0) this.mesh.visible = false;
+    };
+  }
+
+  /** A puff `size` wide blown at (x, y, z) at `time`, in place of the oldest one. */
+  blow(x: number, y: number, z: number, size: number, time: number): void {
+    this.puffs.setXYZW(this.next, x, y, z, time);
+    this.puffs.needsUpdate = true;
+    this.next = (this.next + 1) % this.count;
+    this.material.uniforms.uSize.value = size;
+    this.until = Math.max(this.until, time + SMOKE_LIFE);
+    this.geometry.instanceCount = this.count;
+    this.mesh.visible = true;
+  }
+
+  /** Per frame: nothing drawn once the last puff is gone. */
+  update(time: number): void {
+    if (time > this.until && this.geometry.instanceCount > 0) {
+      this.geometry.instanceCount = 0;
+      this.mesh.visible = false;
+    }
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    this.material.dispose();
+  }
+}
+
 const RAY_VERTEX = /* glsl */ `
 attribute float aPhase;
 varying vec2 vUv;

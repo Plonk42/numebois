@@ -17,10 +17,31 @@ export function buildForestBuffers(
   trees: readonly TreeSpec[],
   assets: AssetLibrary,
   season: Season,
-): { writer: TreeWriter; infos: TreeInfo[] } {
+): {
+  writer: TreeWriter;
+  infos: TreeInfo[];
+  /** First index and index count of each tree. */
+  ranges: { start: number; count: number }[];
+  /** Height of the lowest leaf of each adult tree above its foot. */
+  crownBottoms: number[];
+} {
   const writer = new TreeWriter(trees.length * 1800, trees.length * 7000);
-  const infos = trees.map((tree, index) => buildTree(writer, tree, assets, season, index));
-  return { writer, infos };
+  const ranges: { start: number; count: number }[] = [];
+  const crownBottoms: number[] = [];
+  const infos = trees.map((tree, index) => {
+    const start = writer.indexCount;
+    const first = writer.vertexCount;
+    const info = buildTree(writer, tree, assets, season, index);
+    ranges.push({ start, count: writer.indexCount - start });
+    let bottom = Infinity;
+    for (let i = first; i < writer.vertexCount; i++) {
+      // Foliage and fruits wobble, the wood never does.
+      if (writer.grow[i * 4 + 3] > 64) bottom = Math.min(bottom, writer.positions[i * 3 + 1]);
+    }
+    crownBottoms.push(Number.isFinite(bottom) ? Math.max(0, bottom - tree.y) : 0);
+    return info;
+  });
+  return { writer, infos, ranges, crownBottoms };
 }
 
 /**
@@ -29,6 +50,8 @@ export function buildForestBuffers(
  */
 export class Forest {
   readonly mesh: THREE.Mesh;
+  /** The crown fallen from one tree (#172), drawn from the same buffers; empty otherwise. */
+  readonly pile: THREE.Mesh;
   readonly infos: TreeInfo[];
   readonly triangles: number;
   /** Time spent generating the trees, in milliseconds. */
@@ -36,6 +59,8 @@ export class Forest {
   private readonly data: Float32Array;
   private readonly texture: THREE.DataTexture;
   private readonly count: number;
+  private readonly ranges: { start: number; count: number }[];
+  private readonly crownBottoms: number[];
 
   constructor(
     readonly trees: readonly PlantedTree[],
@@ -44,9 +69,11 @@ export class Forest {
     materials: SceneMaterials,
   ) {
     const start = performance.now();
-    const { writer, infos } = buildForestBuffers(trees, assets, season);
+    const { writer, infos, ranges, crownBottoms } = buildForestBuffers(trees, assets, season);
     this.generationMs = performance.now() - start;
     this.infos = infos;
+    this.ranges = ranges;
+    this.crownBottoms = crownBottoms;
     this.triangles = writer.triangles;
     this.count = Math.max(1, trees.length);
 
@@ -88,6 +115,22 @@ export class Forest {
     this.mesh.receiveShadow = true;
     this.mesh.frustumCulled = false;
     this.mesh.name = 'forest';
+
+    // Drawn once empty, so its shader is ready before the first fall, then out of sight.
+    const pile = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(geometry.attributes)) {
+      pile.setAttribute(name, attribute);
+    }
+    pile.setIndex(geometry.index);
+    pile.boundingSphere = geometry.boundingSphere;
+    pile.setDrawRange(0, 0);
+    this.pile = new THREE.Mesh(pile, materials.treePile);
+    this.pile.receiveShadow = true;
+    this.pile.frustumCulled = false;
+    this.pile.name = 'fallen-crown';
+    this.pile.onAfterRender = () => {
+      if (pile.drawRange.count === 0) this.pile.visible = false;
+    };
   }
 
   age(index: number): number {
@@ -105,8 +148,28 @@ export class Forest {
     this.texture.needsUpdate = true;
   }
 
+  /** Share of the foliage gone from the tree: 0 whole, 1 bare (#172). */
+  setBare(index: number, bare: number): void {
+    this.data[(this.count + index) * 4 + 2] = bare;
+    this.texture.needsUpdate = true;
+  }
+
+  /** Height of the tree's lowest leaf above its foot, at its age. */
+  crownBottom(index: number): number {
+    const age = this.age(index);
+    return this.crownBottoms[index] * (0.5 + 0.5 * age) * Math.min(1, age * 20);
+  }
+
+  /** The fallen crown shows the foliage of tree `index`, or nothing (null). */
+  showPile(index: number | null): void {
+    const range = index === null ? { start: 0, count: 0 } : this.ranges[index];
+    this.pile.geometry.setDrawRange(range.start, range.count);
+    this.pile.visible = index !== null;
+  }
+
   dispose(): void {
     this.mesh.geometry.dispose();
+    this.pile.geometry.dispose();
     this.texture.dispose();
   }
 }

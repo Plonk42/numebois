@@ -632,4 +632,58 @@ export function facing(
   else out.facet(p0, p2, p1, uv);
 }
 
+/** Profile of the parachute's canopy, [radius, height], from its rim to its top. */
+const CANOPY: readonly (readonly [number, number])[] = [
+  [0.95, 0.95],
+  [0.72, 1.25],
+  [0, 1.36],
+];
+const CANOPY_SIDES = 8;
+
+/**
+ * Parachute of the animal rocket (#172), the harness at the origin: a striped canopy 1.9 wide
+ * seen from above and below, and four cords; about eighty triangles.
+ */
+export function parachute(): MeshData {
+  const out = new MeshWriter(256, 512);
+  const stripes: readonly SwatchName[] = ['PetalRed', 'PetalWhite'];
+  const p = (r: number, y: number, a: number): Vec => [Math.cos(a) * r, y, Math.sin(a) * r];
+  for (let k = 0; k + 1 < CANOPY.length; k++) {
+    const [r0, y0] = CANOPY[k];
+    const [r1, y1] = CANOPY[k + 1];
+    for (let s = 0; s < CANOPY_SIDES; s++) {
+      const a0 = (s / CANOPY_SIDES) * TAU;
+      const a1 = ((s + 1) / CANOPY_SIDES) * TAU;
+      const am = (a0 + a1) / 2;
+      const n = [Math.cos(am) * (y1 - y0), r0 - r1, Math.sin(am) * (y1 - y0)];
+      const ny = n[1] / Math.hypot(...n);
+      const swatch = stripes[s % 2];
+      if (r1 === 0) {
+        const corners = [p(r0, y0, a0), p(r0, y0, a1), [0, y1, 0] as Vec];
+        facing(out, corners, n, swatchUV(swatch, 0.15 + 0.5 * shadeOf(ny)));
+        facing(
+          out,
+          corners,
+          n.map((v) => -v),
+          swatchUV(swatch, 0.75),
+        );
+        continue;
+      }
+      const corners = [p(r0, y0, a0), p(r0, y0, a1), p(r1, y1, a1), p(r1, y1, a0)];
+      outward(out, corners, n, swatchUV(swatch, 0.15 + 0.5 * shadeOf(ny)));
+      outward(
+        out,
+        corners,
+        n.map((v) => -v),
+        swatchUV(swatch, 0.75),
+      );
+    }
+  }
+  const [rim, height] = CANOPY[0];
+  for (let s = 0; s < 4; s++) {
+    beam(out, [0, 0, 0], p(rim, height, ((s + 0.5) / 4) * TAU), 0.03, 0.03, 'DarkBark');
+  }
+  return out.toMeshData();
+}
+
 export const GENERATED_DRIFTERS = { balloon, eagle } as const;

@@ -299,6 +299,18 @@ export class SceneApp {
     });
   }
 
+  /** Where each eagle shows on the screen, in CSS pixels (#172). */
+  eaglesOnScreen(): { x: number; y: number }[] {
+    const canvas = this.stage.canvas;
+    return (this.painting?.eagleSpots() ?? []).map((point) => {
+      point.project(this.stage.camera);
+      return {
+        x: ((point.x + 1) / 2) * canvas.clientWidth,
+        y: ((1 - point.y) / 2) * canvas.clientHeight,
+      };
+    });
+  }
+
   /**
    * The child places an element in a candidate slot: it grows, then a new stage comes under
    * a veil of light when due. Resolves once everything is over, with the new description.
