@@ -63,6 +63,7 @@ import {
   pileAt,
   RAPID_TAPS,
   TapStreak,
+  TreeTouches,
   type Pile,
 } from './render/secrets';
 import { Clouds, Sky } from './render/sky';
@@ -84,6 +85,8 @@ const SKY_MARGIN_PX = 70;
 const SWAY_SECONDS = 1.4;
 
 const sway = (t: number) => 0.14 * Math.sin(t * 15) * Math.exp(-t * 3);
+/** How hard a tree sways at each touch, as it tires (#172). */
+const SWAY_STRENGTH = [1, 1.6, 2.3];
 
 /** Warm light of the lit windows and lamps at night (#85), linear. */
 const WINDOW_GLOW = new THREE.Color().setRGB(2.6, 1.4, 0.5);
@@ -201,9 +204,10 @@ export class Painting {
     number,
     { mesh: THREE.InstancedMesh; index: number; matrix: THREE.Matrix4 }[]
   >();
-  private readonly swaying: { tree: number; slot: number; start: number }[] = [];
+  private readonly swaying: { tree: number; slot: number; start: number; strength: number }[] = [];
   private readonly touchPoint = new THREE.Vector3();
   private readonly streak = new TapStreak();
+  private readonly treeTouches = new TreeTouches();
   /** The tree that lost its foliage (#172): one at a time. */
   private bare: { tree: number; start: number; bottom: number; landed: boolean } | null = null;
   private readonly pile: Pile = { drop: 0, squash: 1, spread: 1 };
@@ -913,8 +917,7 @@ export class Painting {
       const tall = this.forest.infos[i].height * Math.max(0.3, Math.min(1, age));
       consider(tree.x, tree.y, tree.z, tall, 0.3, {
         key: `tree:${i}`,
-        react: () => this.sway(i, -1, tall, time),
-        secret: () => this.strip(i, time),
+        react: () => this.touchTree(i, tall, time),
         busy: () => this.bare?.tree === i,
       });
     });
@@ -947,7 +950,7 @@ export class Painting {
       this.streak.reset();
       return null;
     }
-    if (this.streak.tap(target.key, time) >= RAPID_TAPS && target.secret) {
+    if (target.secret && this.streak.tap(target.key, time) >= RAPID_TAPS) {
       const secret = target.secret();
       if (secret) {
         this.streak.reset();
@@ -955,6 +958,13 @@ export class Painting {
       }
     }
     return target.react();
+  }
+
+  /** A touched tree sways harder and harder, then loses all its foliage (#172). */
+  private touchTree(tree: number, tall: number, time: number): Touched | null {
+    const growing = this.growing.some((g) => g.tree === tree);
+    const tired = this.treeTouches.touch(tree, time, !growing && !this.bare);
+    return tired === 0 ? this.strip(tree, time) : this.sway(tree, -1, tall, time, tired);
   }
 
   /**
@@ -1016,13 +1026,24 @@ export class Painting {
     return low;
   }
 
-  /** A tree (or a grove: `slot`) sways and a few leaves fly out of it. */
-  private sway(tree: number, slot: number, tall: number, time: number): Touched | null {
-    if (this.swaying.some((s) => s.tree === tree && s.slot === slot)) return null;
+  /**
+   * A tree (or a grove: `slot`) sways and a few leaves fly out of it; touched again while it
+   * sways, it starts again only to sway harder.
+   */
+  private sway(
+    tree: number,
+    slot: number,
+    tall: number,
+    time: number,
+    strength = 1,
+  ): Touched | null {
+    const before = this.swaying.findIndex((s) => s.tree === tree && s.slot === slot);
+    if (before >= 0 && this.swaying[before].strength >= strength) return null;
     if (this.growing.some((g) => g.tree === tree) || this.sprouting.some((s) => s.slot === slot)) {
       return null;
     }
-    this.swaying.push({ tree, slot, start: time });
+    if (before >= 0) this.swaying.splice(before, 1);
+    this.swaying.push({ tree, slot, start: time, strength });
     const spot = tree >= 0 ? this.forest.trees[tree] : this.slotPoint(slot)!;
     this.burstOrigin.set(spot.x, spot.y + tall * 0.6, spot.z);
     this.leaves.burst(this.burstOrigin, time);
@@ -1133,7 +1154,7 @@ export class Painting {
     for (let i = this.swaying.length - 1; i >= 0; i--) {
       const s = this.swaying[i];
       const t = time - s.start;
-      const stretch = t >= SWAY_SECONDS ? 1 : 1 + sway(t);
+      const stretch = t >= SWAY_SECONDS ? 1 : 1 + sway(t) * SWAY_STRENGTH[s.strength - 1];
       if (s.tree >= 0) {
         this.forest.setStretch(s.tree, stretch);
       } else {

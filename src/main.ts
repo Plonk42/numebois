@@ -50,6 +50,7 @@ declare global {
       animals(): ReturnType<SceneApp['animalsOnScreen']>;
       eagles(): ReturnType<SceneApp['eaglesOnScreen']>;
       slot(slot: number): ReturnType<SceneApp['slotOnScreen']>;
+      slotKind(slot: number): ReturnType<SceneApp['slotKind']>;
       touches(): SceneApp['touches'];
     };
   }
@@ -249,6 +250,7 @@ window.__numebois = {
   animals: () => app.animalsOnScreen(),
   eagles: () => app.eaglesOnScreen(),
   slot: (slot) => app.slotOnScreen(slot),
+  slotKind: (slot) => app.slotKind(slot),
   touches: () => [...app.touches],
 };
 mountSoundButton(app.sound);

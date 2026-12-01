@@ -1,9 +1,10 @@
 /**
- * Secrets of the landscape (#172): many quick touches in a row on the same thing set off a
- * surprise, always the same for the same gesture. A single touch keeps its reaction (#28).
+ * Secrets of the landscape (#172), always the same for the same gesture: many quick touches in
+ * a row on an animal shoot it up like a rocket; touches on a tree, at any pace, tire it more
+ * and more until it loses all its foliage. A single touch keeps its reaction (#28).
  */
 
-/** Touches in a row on the same thing that set off its secret. */
+/** Touches in a row on the same animal that set off its secret. */
 export const RAPID_TAPS = 5;
 /** Longest pause between two of them, in seconds of the scene. */
 export const RAPID_GAP = 0.6;
@@ -25,6 +26,34 @@ export class TapStreak {
   reset(): void {
     this.key = '';
     this.count = 0;
+  }
+}
+
+/** Touches on a tree, at any pace, that make it lose its foliage. */
+export const TREE_TAPS = 4;
+/** Seconds after a tree lost its foliage before another one may: no shooting at the trees. */
+export const BARE_REST = 60;
+
+/**
+ * Touches on each tree since it last lost its foliage, for this painting only (never saved):
+ * each one makes it sway harder, the TREE_TAPS-th makes it lose everything, unless another
+ * tree did less than BARE_REST seconds ago; then it stays as tired as can be.
+ */
+export class TreeTouches {
+  private readonly counts = new Map<number, number>();
+  private next = -Infinity;
+
+  /** A touch on `tree`: how hard it sways, 1 to TREE_TAPS - 1, or 0 when it loses everything. */
+  touch(tree: number, time: number, canLose: boolean): number {
+    const count = (this.counts.get(tree) ?? 0) + 1;
+    if (count >= TREE_TAPS && canLose && time >= this.next) {
+      this.counts.delete(tree);
+      this.next = time + BARE_REST;
+      return 0;
+    }
+    const tired = Math.min(count, TREE_TAPS - 1);
+    this.counts.set(tree, tired);
+    return tired;
   }
 }
 

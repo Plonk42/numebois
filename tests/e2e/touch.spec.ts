@@ -154,10 +154,10 @@ test('la nuit, les animaux dorment sauf le loup ; touchée, la biche se lève ; 
   expect(errors).toEqual([]);
 });
 
-test('secrets du paysage : la biche fusée, l’arbre qui perd tout, une fois à la fois, jamais pendant une question (#172)', async ({
+test('secrets du paysage : la biche fusée, l’arbre qui perd tout au quatrième appui, un à la fois, jamais pendant une question (#172)', async ({
   page,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('./?seed=3&name=');
@@ -230,23 +230,37 @@ test('secrets du paysage : la biche fusée, l’arbre qui perd tout, une fois à
     .poll(() => page.evaluate(() => (globalThis as unknown as { rise: number }).rise))
     .toBeGreaterThan(100);
 
-  // Five quick touches on a tree of the child: it loses everything; touched again, nothing.
-  let bare: { x: number; y: number } | null = null;
+  // The child's trees, clear of the bars at the top and of the trail at the bottom.
+  const trees: { x: number; y: number }[] = [];
   for (const slot of [0, 1, 2, 3, 4, 5, 6]) {
-    const point = (await page.evaluate((n) => window.__numebois!.slot(n), slot))!;
-    if (point.y < 140 || point.y > 560 || point.x < 120 || point.x > 1160) continue;
-    await rapid(point.x, point.y);
-    const after = await touches(page);
-    if (after.at(-1)?.kind === 'bare') {
-      bare = point;
-      break;
+    const { point, kind } = await page.evaluate(
+      (n) => ({ point: window.__numebois!.slot(n)!, kind: window.__numebois!.slotKind(n) }),
+      slot,
+    );
+    if (kind === 'tree' && point.y > 140 && point.y < 560 && point.x > 120 && point.x < 1160) {
+      trees.push(point);
     }
   }
-  expect(bare).not.toBeNull();
-  const count = (await touches(page)).length;
-  await rapid(bare!.x, bare!.y);
+  expect(trees.length).toBeGreaterThanOrEqual(2);
+  const [tired, other] = trees;
+  const since = async (start: number) => (await touches(page)).slice(start);
+
+  // Touched at any pace, a tree sways harder and harder; the fourth time, it loses everything.
+  let start = (await touches(page)).length;
+  for (let i = 0; i < 4; i++) await tap(cdp, tired.x, tired.y);
+  await expect
+    .poll(() => since(start))
+    .toEqual([{ kind: 'plant' }, { kind: 'plant' }, { kind: 'plant' }, { kind: 'bare' }]);
+  // Touched again while bare, nothing.
+  start = (await touches(page)).length;
+  await rapid(tired.x, tired.y);
   await page.waitForTimeout(300);
-  expect(await touches(page)).toHaveLength(count);
+  expect(await since(start)).toEqual([]);
+  // Another tree, right after: it only sways, a minute must pass.
+  for (let i = 0; i < 4; i++) await tap(cdp, other.x, other.y);
+  await expect.poll(async () => (await since(start)).length).toBeGreaterThanOrEqual(3);
+  expect(await since(start)).not.toContainEqual({ kind: 'bare' });
+  const count = (await touches(page)).length;
 
   // During a question, quick touches do nothing either.
   await startTrail(page);
@@ -255,7 +269,7 @@ test('secrets du paysage : la biche fusée, l’arbre qui perd tout, une fois à
     .toBe(false);
   const still = await find('Fox');
   await rapid(still.x, still.y);
-  await rapid(bare!.x, bare!.y);
+  await rapid(other.x, other.y);
   await page.waitForTimeout(300);
   expect(await touches(page)).toHaveLength(count);
   expect(errors).toEqual([]);

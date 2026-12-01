@@ -22,12 +22,15 @@ import { QUALITY } from '../../src/scene/render/quality';
 import { ambienceFor } from '../../src/scene/render/richness';
 import {
   BARE_FALL,
+  BARE_REST,
   BARE_SECONDS,
   bareAt,
   pileAt,
   RAPID_GAP,
   RAPID_TAPS,
   TapStreak,
+  TREE_TAPS,
+  TreeTouches,
   type Pile,
 } from '../../src/scene/render/secrets';
 import { createClearing } from '../../src/scene/terrain/clearing';
@@ -45,6 +48,19 @@ describe('secrets of the landscape (#172)', () => {
     expect(streak.tap('animal:0', 1.6)).toBe(1);
     streak.reset();
     expect(streak.tap('animal:0', 1.7)).toBe(1);
+  });
+
+  it('tire a tree touch after touch, at any pace, until it loses everything, one tree a minute', () => {
+    const trees = new TreeTouches();
+    expect([0, 10, 30].map((t) => trees.touch(3, t, true))).toEqual([1, 2, 3]);
+    expect(trees.touch(3, 100, true)).toBe(0);
+    // Starts again from the beginning.
+    expect(trees.touch(3, 101, true)).toBe(1);
+    // Another tree, too soon: as tired as can be, until the rest is over.
+    expect([102, 103, 104, 105].map((t) => trees.touch(5, t, true))).toEqual([1, 2, 3, 3]);
+    expect(trees.touch(5, 100 + BARE_REST - 1, true)).toBe(TREE_TAPS - 1);
+    expect(trees.touch(5, 100 + BARE_REST, false)).toBe(TREE_TAPS - 1);
+    expect(trees.touch(5, 100 + BARE_REST, true)).toBe(0);
   });
 
   it('let the crown fall, squash and melt away while the foliage grows back', () => {
