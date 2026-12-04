@@ -2371,14 +2371,7 @@
   stroke-width: 3;
   stroke-linejoin: round;
 }
-.whole.disc .part {
-  fill: #f6dfa6;
-}
-.whole.bar .part {
-  fill: #ecd9bd;
-}
 .whole.log .part {
-  fill: #ebcb92;
   stroke: #8a5a2b;
 }
 .whole .bark {
