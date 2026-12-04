@@ -23,11 +23,11 @@ export function PlaceValueFigure({ digits }: { digits: readonly number[] }) {
 const CELL = 5.6;
 const PLATE = CELL * 10;
 const BAR = CELL;
-/** Bigger than a cell, to stay easy to count; three rows fit the height of a plate. */
-const UNIT = 16;
-const UNIT_GAP = (PLATE - 3 * UNIT) / 2;
+/** A small square is a cell; a cell apart from the next one, to stay easy to count. */
+const UNIT = CELL;
+const UNIT_GAP = CELL;
 const GAP = 8;
-const BAR_GAP = 4;
+const BAR_GAP = CELL;
 const PLATE_COLUMNS = 3;
 
 /** A square of 10 × 10 cells, or a column of 10 cells. */
@@ -48,7 +48,8 @@ function Grid({ x, y, columns }: { x: number; y: number; columns: number }) {
 
 /**
  * Base-ten blocks, hundreds on the left, tens in the middle, units on the right: plates of
- * 10 × 10 cells in rows of three, bars of 10 cells side by side, small squares three by three.
+ * 10 × 10 cells in rows of three, bars of 10 cells side by side, small squares the size of a cell,
+ * three by three.
  */
 export function BlocksFigure({
   hundreds,
@@ -92,7 +93,7 @@ export function BlocksFigure({
             y={height - (unitRows - Math.floor(i / 3)) * (UNIT + UNIT_GAP) + UNIT_GAP}
             width={UNIT}
             height={UNIT}
-            rx={2}
+            rx={1}
           />
         ))}
       </g>

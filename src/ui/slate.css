@@ -1245,7 +1245,7 @@
   stroke-linejoin: round;
 }
 .blocks {
-  width: 420px;
+  width: 600px;
   max-width: 100%;
   max-height: 260px;
 }
@@ -1253,6 +1253,10 @@
   fill: var(--rank);
   stroke: var(--rank-dark);
   stroke-width: 1.5;
+}
+/* A small square keeps the colour of a cell. */
+.blocks .r0 rect {
+  stroke-width: 1;
 }
 .blocks path {
   fill: none;

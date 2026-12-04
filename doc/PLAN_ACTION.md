@@ -146,7 +146,7 @@ Le code (identifiants, fichiers, dossiers) est en anglais. Les textes affichés,
 
 Domaines : `numbers`, `mental-math`, `times-tables`, `column-arithmetic` (opérations posées), `division`, `fractions`, `units`, `measures`, `time`, `word-problems`. Prévus : `data` (M9), `geometry` (M10, M11).
 
-Widgets : `Keypad`, `Choice`, `CompareSigns`, `FractionInput`, `TimeInput`, `Clock`, `Ruler`, `ScaleDial` (balance, verre doseur), `ConversionTable`, `FractionParts`, `NumberLine`, `PlaceValueFigure` (tableau de numération), `DoublingFigure` (doubles successifs, #180), `BlocksFigure` (plaques de 10 × 10 cases, barres de 10 cases carrées identiques, unités en carrés plus grands pour rester faciles à compter ; la figure est plate, les textes disent « petit carré », jamais « cube », #204), `ColumnOperation`.
+Widgets : `Keypad`, `Choice`, `CompareSigns`, `FractionInput`, `TimeInput`, `Clock`, `Ruler`, `ScaleDial` (balance, verre doseur), `ConversionTable`, `FractionParts`, `NumberLine`, `PlaceValueFigure` (tableau de numération), `DoublingFigure` (doubles successifs, #180), `BlocksFigure` (plaques de 10 × 10 cases, barres de 10 cases, petits carrés de la taille exacte d'une case, rangés trois par trois et séparés d'une case pour rester faciles à compter, #220 ; la figure est plate, les textes disent « petit carré », jamais « cube », #204), `ColumnOperation`.
 
 ## Couverture du programme
 
