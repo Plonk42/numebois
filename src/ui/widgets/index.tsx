@@ -58,11 +58,11 @@ const FIGURES: Figures = {
     <BlocksFigure hundreds={hundreds} tens={tens} units={units} />
   ),
   'place-value': ({ figure }) => <PlaceValueFigure digits={figure.digits} />,
-  dots: ({ figure: { rows, columns, counts, turned, split, products } }) =>
+  dots: ({ figure: { rows, columns, sums, turned, split, products } }) =>
     split ? (
       <SplitDotsFigure rows={rows} columns={columns} split={split} products={products} />
     ) : (
-      <DotsFigure rows={rows} columns={columns} counts={counts} turned={turned} />
+      <DotsFigure rows={rows} columns={columns} sums={sums} turned={turned} />
     ),
   clock: ({ figure: { hours, minutes, seconds } }) => (
     <ClockFigure hours={hours} minutes={minutes} seconds={seconds} />

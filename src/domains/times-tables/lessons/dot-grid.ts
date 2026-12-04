@@ -24,8 +24,8 @@ export const DOT_GRID = defineLesson({
     },
     {
       kind: 'explain',
-      text: 'Je compte rangée par rangée : 4, 8, 12.\nDonc 3 × 4 = 12.',
-      figure: { kind: 'dots', rows: 3, columns: 4, counts: true },
+      text: 'J’ajoute les rangées : 4 + 4 + 4 = 12.\nDonc 3 × 4 = 12.',
+      figure: { kind: 'dots', rows: 3, columns: 4, sums: true },
     },
     {
       kind: 'explain',
@@ -35,7 +35,7 @@ export const DOT_GRID = defineLesson({
     {
       kind: 'explain',
       text: 'Maintenant, 4 rangées de 3 : toujours 12 points.\nTu connais 3 × 4 ? Alors tu connais 4 × 3 !',
-      figure: { kind: 'dots', rows: 3, columns: 4, counts: true, turned: true },
+      figure: { kind: 'dots', rows: 3, columns: 4, sums: true, turned: true },
     },
     {
       kind: 'guidedExample',

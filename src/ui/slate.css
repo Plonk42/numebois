@@ -1122,6 +1122,10 @@
   fill: #5e4512;
   dominant-baseline: central;
 }
+.dots .sum {
+  font-size: 22px;
+  text-anchor: middle;
+}
 .dots .turn .arc {
   fill: none;
   stroke: #a08660;

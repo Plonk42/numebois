@@ -121,15 +121,15 @@ export type Figure =
   /** A place-value table, one column per rank down to the units, a digit in each. */
   | { kind: 'place-value'; digits: readonly number[] }
   /**
-   * `rows × columns` as a grid of dots: `rows` rows of `columns` dots, the running count at the
-   * end of each row with `counts`; with `turned`, the same dots a quarter turn later beside it;
+   * `rows × columns` as a grid of dots: `rows` rows of `columns` dots, with `sums` the addition
+   * of its rows under it; with `turned`, the same dots a quarter turn later beside it;
    * with `split`, each row cut after that many dots, the two parts apart and named over them.
    */
   | {
       kind: 'dots';
       rows: number;
       columns: number;
-      counts?: boolean;
+      sums?: boolean;
       turned?: boolean;
       split?: number;
       products?: boolean;
