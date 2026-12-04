@@ -101,25 +101,31 @@ export function BlocksFigure({
 }
 
 const DOT_GAP = 52;
-/** Under the grids, the addition of their rows. */
-const SUM_ROOM = 48;
-/** Rough width of a character of an addition, to leave it room. */
-const SUM_CHAR = 12;
+/** Right of a row, its « + », then its term from this far. */
+const PLUS_GAP = 12;
+const TERM_GAP = 36;
+/** Rough width of a character of a term, to leave it room. */
+const SUM_CHAR = 13;
 /** Between a grid and the same grid turned: the arrow of the turn. */
 const TURN_ROOM = 120;
+
+/** The last term of `rows` rows of `columns`: « 4 = 12 ». */
+const lastTerm = (rows: number, columns: number) => `${columns} = ${rows * columns}`;
 
 interface DotGridProps {
   x: number;
   y: number;
   rows: number;
   columns: number;
+  sums?: boolean;
   /** Whether the dot of this row and column has the second colour. */
   other(row: number, column: number): boolean;
   /** The grid turns a quarter turn as it comes. */
   turning?: boolean;
 }
 
-function DotGrid({ x, y, rows, columns, other, turning = false }: DotGridProps) {
+function DotGrid({ x, y, rows, columns, sums = false, other, turning = false }: DotGridProps) {
+  const right = columns * DOT_GAP;
   return (
     <g transform={`translate(${x} ${y})`}>
       <g class={turning ? 'turning' : undefined}>
@@ -137,18 +143,28 @@ function DotGrid({ x, y, rows, columns, other, turning = false }: DotGridProps) 
           );
         })}
       </g>
+      {sums &&
+        Array.from({ length: rows }, (_, row) => (
+          <g key={row}>
+            {row > 0 && (
+              <text x={right + PLUS_GAP} y={(row + 0.5) * DOT_GAP}>
+                +
+              </text>
+            )}
+            <text x={right + TERM_GAP} y={(row + 0.5) * DOT_GAP}>
+              {row === rows - 1 ? lastTerm(rows, columns) : columns}
+            </text>
+          </g>
+        ))}
     </g>
   );
 }
 
-/** `times` rows of `n`: « 4 + 4 + 4 = 12 ». */
-const sumOf = (n: number, times: number) =>
-  `${Array.from({ length: times }, () => n).join(' + ')} = ${n * times}`;
-
 /**
  * `rows × columns` as rows of dots, one colour a row out of two to count them by rows, with
- * `sums` the addition of the rows under them. With `turned`, the same dots a quarter turn later
- * beside them, each keeping its colour: the rows become columns, `columns` rows of `rows`.
+ * `sums` their addition, a term at the end of each row: 4 + 4 + 4 = 12. With `turned`, the same
+ * dots a quarter turn later beside them, each keeping its colour: the rows become columns,
+ * `columns` rows of `rows`.
  */
 export function DotsFigure({
   rows,
@@ -161,16 +177,11 @@ export function DotsFigure({
   sums?: boolean;
   turned?: boolean;
 }) {
-  const firstSum = sumOf(columns, rows);
-  const turnedSum = sumOf(rows, columns);
-  const widthOf = (n: number, sum: string) =>
-    Math.max(n * DOT_GAP, sums ? sum.length * SUM_CHAR : 0);
-  const firstWidth = widthOf(columns, firstSum);
-  const turnedWidth = widthOf(rows, turnedSum);
-  const gridsHeight = (turned ? Math.max(rows, columns) : rows) * DOT_GAP;
-  const height = gridsHeight + (sums ? SUM_ROOM : 0);
-  const turnedX = firstWidth + TURN_ROOM;
-  const width = turned ? turnedX + turnedWidth : firstWidth;
+  const widthOf = (high: number, wide: number) =>
+    wide * DOT_GAP + (sums ? TERM_GAP + lastTerm(high, wide).length * SUM_CHAR : 0);
+  const height = (turned ? Math.max(rows, columns) : rows) * DOT_GAP;
+  const turnedX = widthOf(rows, columns) + TURN_ROOM;
+  const width = turned ? turnedX + widthOf(columns, rows) : widthOf(rows, columns);
   const label = `${rows} rangées de ${columns} points`;
   return (
     <svg
@@ -180,37 +191,32 @@ export function DotsFigure({
       aria-label={turned ? `${label}, puis ${columns} rangées de ${rows}` : label}
     >
       <DotGrid
-        x={(firstWidth - columns * DOT_GAP) / 2}
-        y={(gridsHeight - rows * DOT_GAP) / 2}
+        x={0}
+        y={(height - rows * DOT_GAP) / 2}
         rows={rows}
         columns={columns}
+        sums={sums}
         other={(row) => row % 2 === 1}
       />
-      {sums && (
-        <text class="sum" x={firstWidth / 2} y={gridsHeight + SUM_ROOM / 2}>
-          {firstSum}
-        </text>
-      )}
       {turned && (
         <>
-          <g class="turn" transform={`translate(${firstWidth + TURN_ROOM / 2} ${gridsHeight / 2})`}>
+          <g
+            class="turn"
+            transform={`translate(${widthOf(rows, columns) + TURN_ROOM / 2} ${height / 2})`}
+          >
             <path class="arc" d="M-22.5 13A26 26 0 1 1 13 22.5" />
             <path class="head" d="M7 12.1L19 32.9L0.9 26Z" />
           </g>
           {/* The first row becomes the last column. */}
           <DotGrid
-            x={turnedX + (turnedWidth - rows * DOT_GAP) / 2}
-            y={(gridsHeight - columns * DOT_GAP) / 2}
+            x={turnedX}
+            y={(height - columns * DOT_GAP) / 2}
             rows={columns}
             columns={rows}
+            sums={sums}
             other={(_, column) => (rows - 1 - column) % 2 === 1}
             turning
           />
-          {sums && (
-            <text class="sum" x={turnedX + turnedWidth / 2} y={gridsHeight + SUM_ROOM / 2}>
-              {turnedSum}
-            </text>
-          )}
         </>
       )}
     </svg>
