@@ -114,7 +114,7 @@ Tickets : réserve et micro-retour (#22), boutique (#83), pose et paliers (#24),
 
 ## Tenue du plan et personnalisations Copilot
 
-- Ce fichier porte la vision : décisions et recettes. Les tickets GitHub, les commits et les PR portent l'avancement et l'historique (pas de journal ici). À chaque demande (« ajouter les divisions », « l'enfant doit travailler les triangles »…), l'agent met à jour dans le même commit les décisions et les recettes. Le tableau de couverture est mis à jour à chaque jalon terminé, pas à chaque commit.
+- Ce fichier porte la vision : décisions et recettes. Les tickets GitHub, les commits et les PR portent l'avancement et l'historique (pas de journal ici). À chaque demande (« ajouter les divisions », « l'enfant doit travailler les triangles »…), l'agent met à jour dans le même commit les décisions et les recettes. Le tableau de couverture est mis à jour à chaque jalon terminé, pas à chaque commit. Le [README](../README.md), écrit pour les parents (couverture, installation, espace parent, captures dans `doc/readme/`), suit le même rythme : à chaque jalon terminé et à chaque changement de l'espace parent ou de l'installation.
 - Les instructions et skills Copilot sont maintenus en continu (voir [Personnalisations Copilot](#personnalisations-copilot)). Dès qu'une préférence ou une correction durable du propriétaire apparaît, l'agent met à jour le bon fichier dans le même commit, et le signale en une ligne à la fin de sa réponse.
 
 ## Conventions et glossaire
