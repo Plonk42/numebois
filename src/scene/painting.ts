@@ -71,7 +71,7 @@ import {
 } from './render/secrets';
 import { Clouds, Sky } from './render/sky';
 import { APPROACH_ARRIVAL_SECONDS, APPROACH_SECONDS, type Stage } from './render/stage';
-import type { Drifter, Terrain } from './terrain/types';
+import type { Announcement, Drifter, Terrain } from './terrain/types';
 import type { Season } from './trees/builder';
 import { Forest } from './trees/forest';
 
@@ -90,6 +90,13 @@ const WRITE_BOTTOM = 0.62;
 const WRITE_DOT = 1.4;
 /** A touched plant sways (squash and stretch) for this long, in seconds. */
 const SWAY_SECONDS = 1.4;
+/** Places kept for a rare element sold in the shop: the beavers' dam, the windmill… */
+const SOLD_RARES: ReadonlySet<Announcement['label']> = new Set([
+  'lake',
+  'windmill',
+  'cablecar',
+  'balloon',
+]);
 
 const sway = (t: number) => 0.14 * Math.sin(t * 15) * Math.exp(-t * 3);
 /** How hard a tree sways at each touch, as it tires (#172). */
@@ -531,8 +538,10 @@ export class Painting {
         }
       }
     }
-    // Grand moments coming at the next stage: golden sparkles float over them.
+    // Grand moments coming at the next stage: golden sparkles float over them. Not over a rare
+    // element for sale: the shop calls for it already, and they would stay until it is bought.
     for (const a of terrain.announcements) {
+      if (SOLD_RARES.has(a.label)) continue;
       rng = drawn(a.label);
       for (let i = 0; i < 26; i++) {
         const angle = rng.range(0, TAU);
