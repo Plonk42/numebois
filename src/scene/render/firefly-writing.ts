@@ -1,8 +1,9 @@
 /**
- * The fireflies write (#172): at night, a touch where nothing else reacts (the sky, the water,
- * an empty meadow) brings the fireflies together to write the child's first name, facing the
- * camera, then they scatter again. A heart without a name. One dot of light per firefly: those
- * of the painting first, and more made for the time of the writing when the name needs them.
+ * The fireflies write (#172): at night, RAPID_TAPS quick touches where nothing else reacts (the
+ * sky, the water, an empty meadow) bring the fireflies together to write the child's first
+ * name, facing the camera, then they scatter again. A heart without a name. One dot of light
+ * per firefly: half those of the painting at most, the others stay in the meadow, and more made
+ * for the time of the writing.
  */
 
 /** Seconds for a firefly to fly to its dot, to stay there, and to fly back. */
@@ -23,6 +24,13 @@ const SIDE_PX = 90;
 const MAX_LINE_DOTS = 60;
 /** Dots from the top of a line to the top of the next one: room for the accents. */
 const LINE_STEP = 11;
+/** Written by hand rather than printed: leaning letters, in steps per step of height. */
+const SLANT = 0.22;
+/** A line that waves a little, in steps, and how fast along it (radians per step). */
+const WAVE = 0.45;
+const WAVE_RATE = 0.55;
+/** Share of the painting's fireflies that go writing: the others stay in the meadow. */
+export const WRITERS_SHARE = 0.5;
 
 /** Capitals in 7 rows of dots (`#`), from the top. */
 const GLYPHS: Record<string, readonly string[]> = {
@@ -177,6 +185,12 @@ export function writingDots(name: string, view: WritingView): { dots: Dot[]; pit
   let cells = textDots(name);
   const heart = cells.length === 0;
   if (heart) cells = heartDots();
+  else {
+    cells = cells.map((d) => ({
+      x: d.x - SLANT * (d.y - 3),
+      y: d.y + WAVE * Math.sin(d.x * WAVE_RATE),
+    }));
+  }
   const xs = cells.map((d) => d.x);
   const ys = cells.map((d) => d.y);
   const [left, right] = [Math.min(...xs), Math.max(...xs)];
@@ -200,9 +214,9 @@ export function writingDots(name: string, view: WritingView): { dots: Dot[]; pit
 
 /**
  * Which firefly goes to which dot, from where they are on the screen: the fireflies nearest to
- * the text, as many as there are dots, in order from left to right so that their paths hardly
- * cross. Dots left over get new fireflies (`extras`), each starting from the home of the one
- * that goes to the dot nearest in that order (`near`).
+ * the text, as many as there are dots but WRITERS_SHARE of them at most, in order from left to
+ * right so that their paths hardly cross. Dots left over get new fireflies (`extras`), each
+ * starting from the home of the one that goes to the dot nearest in that order (`near`).
  */
 export function assignWriters(
   fireflies: readonly Dot[],
@@ -219,7 +233,7 @@ export function assignWriters(
   const chosen = fireflies
     .map((f, i) => ({ i, d: Math.hypot(f.x - center.x, f.y - center.y) }))
     .sort((a, b) => a.d - b.d)
-    .slice(0, dots.length)
+    .slice(0, Math.min(dots.length, Math.ceil(fireflies.length * WRITERS_SHARE)))
     .map(({ i }) => i)
     .sort((a, b) => byX(fireflies[a], fireflies[b]));
   const order = dots.map((_, i) => i).sort((a, b) => byX(dots[a], dots[b]));

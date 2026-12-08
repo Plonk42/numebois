@@ -95,13 +95,18 @@ void main() {
     float w = smoothstep(0.0, ${WRITE_FLY.toFixed(2)}, s)
       * (1.0 - smoothstep(${(WRITE_FLY + WRITE_HOLD).toFixed(2)}, ${(WRITE_FLY + WRITE_HOLD + WRITE_BACK).toFixed(2)}, s));
     if (w > 0.0) {
-      vec2 dot = aTarget.xy + uWritePitch * 0.08 * vec2(sin(t * 2.3 + aSeed.x * 6.28), cos(t * 1.9 + aSeed.w * 6.28));
-      vec3 from = gl_Position.w > 0.0 ? gl_Position.xyz / gl_Position.w : vec3(dot, 1.0);
+      // Never quite in place: each one a little off its dot and circling it, the word floating
+      // like a ribbon (in steps between two dots).
+      vec2 off = (aSeed.wz - 0.5) * 0.25
+        + 0.18 * vec2(sin(t * (0.9 + aSeed.x) + aSeed.y * 6.28), cos(t * (0.8 + aSeed.z) + aSeed.w * 6.28))
+        + vec2(0.0, 0.45 * sin(t * 1.1 - aTarget.x * 3.0));
+      vec2 spot = aTarget.xy + uWritePitch * off;
+      vec3 from = gl_Position.w > 0.0 ? gl_Position.xyz / gl_Position.w : vec3(spot, 1.0);
       // A curve on the way, and in front of everything once there.
       vec2 swirl = (aSeed.zw - 0.5) * 0.25 * sin(3.1416 * w);
-      gl_Position = vec4(mix(from.xy, dot, w) + swirl, mix(from.z, -0.999, w), 1.0);
-      gl_PointSize = mix(gl_PointSize, uWritePx, w);
-      alpha = mix(alpha, 0.85 + 0.15 * sin(t * 3.0 + aSeed.x * 20.0), w);
+      gl_Position = vec4(mix(from.xy, spot, w) + swirl, mix(from.z, -0.999, w), 1.0);
+      gl_PointSize = mix(gl_PointSize, uWritePx * (0.8 + 0.4 * aSeed.z), w);
+      alpha = mix(alpha, 0.7 + 0.3 * sin(t * (2.0 + 2.5 * aSeed.y) + aSeed.x * 20.0), w);
     }
     alpha *= mix(1.0, w, aTarget.z);
   }

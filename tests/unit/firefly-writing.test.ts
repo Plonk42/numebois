@@ -5,6 +5,7 @@ import {
   MAX_PITCH,
   textDots,
   writingDots,
+  WRITERS_SHARE,
   type Dot,
 } from '../../src/scene/render/firefly-writing';
 
@@ -62,8 +63,8 @@ describe('the fireflies write the first name (#172)', () => {
       [40, 600],
     ]) {
       const moved = bounds(writingDots('Zébulon', { ...VIEW, x, y }).dots);
-      expect(moved.left).toBeGreaterThanOrEqual(90);
-      expect(moved.right).toBeLessThanOrEqual(1190);
+      expect(moved.left).toBeGreaterThanOrEqual(90 - 1e-6);
+      expect(moved.right).toBeLessThanOrEqual(1190 + 1e-6);
       expect(moved.top).toBeGreaterThanOrEqual(70);
       expect(moved.bottom).toBeLessThanOrEqual(496);
     }
@@ -74,18 +75,18 @@ describe('the fireflies write the first name (#172)', () => {
     expect(bounds(long.dots).right - bounds(long.dots).left).toBeCloseTo(1100);
   });
 
-  it('send each firefly to one dot, the nearest ones first, left to right; new ones for the rest', () => {
+  it('send half the fireflies at most, the nearest ones first, left to right; new ones for the rest', () => {
     const dots = writingDots('Zébulon', VIEW).dots;
     const fireflies = Array.from({ length: 54 }, (_, i) => ({
       x: (i * 97) % 1280,
       y: 200 + ((i * 53) % 500),
     }));
     const { writers, extras } = assignWriters(fireflies, dots);
-    expect(writers).toHaveLength(54);
-    expect(extras).toHaveLength(dots.length - 54);
+    expect(writers).toHaveLength(54 * WRITERS_SHARE);
+    expect(extras).toHaveLength(dots.length - 54 * WRITERS_SHARE);
     const reached = [...writers.map((w) => w.dot), ...extras.map((e) => e.dot)];
     expect(new Set(reached).size).toBe(dots.length);
-    expect(new Set(writers.map((w) => w.firefly)).size).toBe(54);
+    expect(new Set(writers.map((w) => w.firefly)).size).toBe(writers.length);
     // In order from left to right: their paths hardly cross.
     for (let i = 1; i < writers.length; i++) {
       const [a, b] = [writers[i - 1], writers[i]];

@@ -866,7 +866,7 @@ export class Painting {
    * nearest to it reacts. An animal jumps (`Herd.react`); a tree or a grove sways and throws
    * a few leaves. RAPID_TAPS quick touches in a row on the same thing set off its secret
    * (#172): the animal shoots up like a rocket, the tree loses all its foliage, the eagle
-   * loops the loop. Where nothing is in reach, the fireflies write `name` (#172). Null when
+   * loops the loop; where nothing is in reach, the fireflies write `name` (#172). Null when
    * nothing reacts or it already does.
    */
   touch(x: number, y: number, time: number, name = ''): Touched | null {
@@ -951,12 +951,13 @@ export class Painting {
         });
       });
     }
-    // Nothing in reach: the fireflies write, at night.
+    // Nothing in reach, quick touches in a row: the fireflies write, at night.
     const fireflies: Target | null =
       this.glow.fireflies.length > 0
         ? {
             key: 'fireflies',
-            react: () => this.write(x, y, time, name),
+            react: () => null,
+            secret: () => this.write(x, y, time, name),
             busy: () => this.glow.writing(time),
           }
         : null;
