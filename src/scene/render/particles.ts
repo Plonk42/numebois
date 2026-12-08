@@ -91,9 +91,9 @@ void main() {
     // Queen of the fireflies: as large as the others, told apart by her gold and her quick,
     // hard blink only: the child has to look for her.
     p = uQueen;
-    float pulse = pow(0.5 + 0.5 * sin(t * 5.5), 2.0);
+    float pulse = pow(0.5 + 0.5 * sin(t * 8.5), 2.0);
     alpha = 0.15 + 0.85 * pulse;
-    size = 0.6;
+    size = 0.8;
   }
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vDepth = -mv.z;
