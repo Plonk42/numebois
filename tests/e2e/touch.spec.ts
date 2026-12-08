@@ -276,7 +276,7 @@ test('secrets du paysage : la biche fusée, l’arbre qui perd tout au quatrièm
   expect(errors).toEqual([]);
 });
 
-test('secrets du paysage : la nuit, cinq appuis rapides dans le ciel, les lucioles écrivent le prénom, jamais pendant une question (#172)', async ({
+test('secrets du paysage : la nuit, un appui sur la reine des lucioles, elles écrivent le prénom, jamais pendant une question (#172)', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -311,13 +311,18 @@ test('secrets du paysage : la nuit, cinq appuis rapides dans le ciel, les luciol
     .poll(async () => (await page.evaluate(() => window.__numebois!.view())).active)
     .toBe(true);
 
-  // The sky, left of the clearing: nothing else in reach. One touch does nothing.
-  await tap(cdp, 100, 260);
+  // The sky, left of the clearing: nothing there, even touched quickly.
+  await rapid(cdp, 100, 260);
   await page.waitForTimeout(300);
   expect(await touches(page)).toEqual([]);
-  // Five quick touches: they write. Again while they write, nothing; the doe still gets up.
-  await rapid(cdp, 100, 260);
-  await rapid(cdp, 100, 260);
+  // Their queen, read and touched at once: she flies. Again while they write, nothing; the
+  // doe still gets up.
+  const tapQueen = async () => {
+    const queen = (await page.evaluate(() => window.__numebois!.queen()))!;
+    await tap(cdp, queen.x, queen.y);
+  };
+  await tapQueen();
+  await tapQueen();
   await tapDoe(page, cdp);
   await expect
     .poll(() => touches(page))

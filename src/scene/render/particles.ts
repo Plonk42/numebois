@@ -24,6 +24,7 @@ export const GLOW_FIREFLY = 1;
 export const GLOW_SPARKLE = 2;
 export const GLOW_SNOW = 3;
 export const GLOW_BURST = 4;
+export const GLOW_QUEEN = 5;
 
 const GLOW_VERTEX = /* glsl */ `
 attribute vec4 aSeed;
@@ -39,6 +40,7 @@ uniform float uBurstTime;
 uniform float uWrite;
 uniform float uWritePx;
 uniform vec2 uWritePitch;
+uniform vec3 uQueen;
 varying vec4 vColor;
 varying float vSoft;
 varying float vDepth;
@@ -76,7 +78,7 @@ void main() {
     alpha = smoothstep(0.0, 0.1, loop) * (1.0 - smoothstep(0.92, 1.0, loop));
     size = 0.1 + 0.07 * aSeed.x;
     solid = 1.0;
-  } else {
+  } else if (aKind < 4.5) {
     // Growth burst: sparks thrown up and out from the new plant.
     float age = t - uBurstTime - aSeed.w * 0.35;
     float life = 1.3 + aSeed.y * 0.9;
@@ -85,6 +87,12 @@ void main() {
     p = uBurstOrigin + dir * age * (1.6 + aSeed.y * 1.8) * (1.0 - 0.28 * age) + vec3(0.0, -1.1 * age * age, 0.0);
     alpha = (age > 0.0 && age < life) ? (1.0 - smoothstep(life * 0.5, life, age)) : 0.0;
     size = 0.22 + 0.2 * aSeed.z;
+  } else {
+    // Queen of the fireflies: where the painting puts her, blinking hard and fast.
+    p = uQueen;
+    float pulse = pow(0.5 + 0.5 * sin(t * 5.5), 2.0);
+    alpha = 0.3 + 0.7 * pulse;
+    size = 1.3 + 1.1 * pulse;
   }
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vDepth = -mv.z;
@@ -203,6 +211,7 @@ export class GlowPoints {
         uWrite: { value: -1000 },
         uWritePx: { value: 1 },
         uWritePitch: { value: new THREE.Vector2() },
+        uQueen: { value: new THREE.Vector3(0, -1000, 0) },
         uFogColor: { value: new THREE.Color() },
         uFogNear: { value: 1 },
         uFogFar: { value: 1000 },
@@ -226,6 +235,11 @@ export class GlowPoints {
   burst(origin: THREE.Vector3, time: number): void {
     this.material.uniforms.uBurstOrigin.value.copy(origin);
     this.material.uniforms.uBurstTime.value = time;
+  }
+
+  /** Where the queen of the fireflies flies now (#172). */
+  setQueen(at: THREE.Vector3): void {
+    this.material.uniforms.uQueen.value.copy(at);
   }
 
   /** Where the firefly `index` of `fireflies` lives, in the painting. */

@@ -1,9 +1,8 @@
 /**
- * The fireflies write (#172): at night, RAPID_TAPS quick touches where nothing else reacts (the
- * sky, the water, an empty meadow) bring the fireflies together to write the child's first
- * name, facing the camera, then they scatter again. A heart without a name. One dot of light
- * per firefly: half those of the painting at most, the others stay in the meadow, and more made
- * for the time of the writing.
+ * The fireflies write (#172): at night, a touch on their queen (`firefly-queen.ts`) brings
+ * them together to write the child's first name, facing the camera, then they scatter again.
+ * A heart without a name. One dot of light per firefly: half those of the painting at most,
+ * the others stay in the meadow, and more made for the time of the writing.
  */
 
 /** Seconds for a firefly to fly to its dot, to stay there, and to fly back. */

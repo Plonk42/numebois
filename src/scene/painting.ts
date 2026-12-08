@@ -39,6 +39,7 @@ import {
   GLOW_BURST,
   GLOW_FIREFLY,
   GLOW_POLLEN,
+  GLOW_QUEEN,
   GLOW_SNOW,
   GLOW_SPARKLE,
   RAINBOW_TRIANGLES,
@@ -54,6 +55,7 @@ import {
 } from './render/particles';
 import type { QualitySettings } from './render/quality';
 import { assignWriters, writingDots, type Dot } from './render/firefly-writing';
+import { QUEEN_REACH_PX, queenAt, queenRound } from './render/firefly-queen';
 import { ambienceFor, type Ambience } from './render/richness';
 import {
   BARE_FALL,
@@ -184,6 +186,9 @@ export class Painting {
   private readonly clouds: Clouds;
   private readonly lighting: Lighting;
   private readonly glow: GlowPoints;
+  /** Round of the queen of the fireflies, at night when they are there (#172). */
+  private readonly queen: THREE.CatmullRomCurve3 | null;
+  private readonly queenPoint = new THREE.Vector3();
   private readonly leaves: Leaves;
   private readonly batch: InstanceBatch;
   private readonly herd: Herd;
@@ -505,6 +510,9 @@ export class Painting {
       const p = meadow(rng.range(0.5, 2.4));
       if (p) particles.push({ ...p, kind: GLOW_FIREFLY, color: new THREE.Color(0xf3ff8e) });
     }
+    if (fireflies > 0) {
+      particles.push({ x: 0, y: -1000, z: 0, kind: GLOW_QUEEN, color: new THREE.Color(0xffc23d) });
+    }
     if (ambience.sparkle >= 0.3) {
       rng = drawn('falls');
       const perFall = Math.round(26 * ambience.sparkle * Math.max(0.5, quality.particles));
@@ -551,6 +559,7 @@ export class Painting {
     }
     this.glow = new GlowPoints(particles, seed, shared);
     this.root.add(this.glow.points);
+    this.queen = queenRound(this.glow.fireflies.map((_, i) => this.glow.fireflyHome(i)));
 
     const effects: THREE.Object3D[] = [];
     const flappers: Flapper[] = [];
@@ -861,13 +870,18 @@ export class Painting {
     return this.soarers.map(({ object }) => object.position.clone());
   }
 
+  /** Where the queen of the fireflies flies at `time`, null without fireflies (#172). */
+  queenSpot(time: number): THREE.Vector3 | null {
+    return this.queen && queenAt(this.queen, time, new THREE.Vector3());
+  }
+
   /**
    * A touch of the child at (x, y), CSS pixels on the canvas (#28): the animal or the plant
    * nearest to it reacts. An animal jumps (`Herd.react`); a tree or a grove sways and throws
    * a few leaves. RAPID_TAPS quick touches in a row on the same thing set off its secret
    * (#172): the animal shoots up like a rocket, the tree loses all its foliage, the eagle
-   * loops the loop; where nothing is in reach, the fireflies write `name` (#172). Null when
-   * nothing reacts or it already does.
+   * loops the loop. A touch on the queen of the fireflies, at night, has them write `name`
+   * (#172): she wins over what is behind her. Null when nothing reacts or it already does.
    */
   touch(x: number, y: number, time: number, name = ''): Touched | null {
     const camera = this.stage.camera;
@@ -951,17 +965,19 @@ export class Painting {
         });
       });
     }
-    // Nothing in reach, quick touches in a row: the fireflies write, at night.
-    const fireflies: Target | null =
-      this.glow.fireflies.length > 0
-        ? {
-            key: 'fireflies',
-            react: () => null,
-            secret: () => this.write(x, y, time, name),
-            busy: () => this.glow.writing(time),
-          }
-        : null;
-    const target = best.target ?? fireflies;
+    let target = best.target;
+    if (this.queen) {
+      queenAt(this.queen, time, p).project(camera);
+      const qx = ((p.x + 1) / 2) * width;
+      const qy = ((1 - p.y) / 2) * height;
+      if (p.z <= 1 && Math.hypot(x - qx, y - qy) <= QUEEN_REACH_PX) {
+        target = {
+          key: 'queen',
+          react: () => this.write(qx, qy, time, name),
+          busy: () => this.glow.writing(time),
+        };
+      }
+    }
     if (!target) return null;
     // Touches during its secret do not count towards the next one: no secret in a loop.
     if (target.busy?.()) {
@@ -1133,6 +1149,7 @@ export class Painting {
     this.herd.update(time);
     this.smoke.update(time);
     this.glow.update(time);
+    if (this.queen) this.glow.setQueen(queenAt(this.queen, time, this.queenPoint));
     this.updateBare(time);
     for (const s of this.spinners) s.pivot.rotation.z = time * s.speed;
     this.cabins.forEach((mesh, index) => {

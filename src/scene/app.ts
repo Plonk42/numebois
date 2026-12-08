@@ -315,6 +315,18 @@ export class SceneApp {
     });
   }
 
+  /** Where the queen of the fireflies shows now, for the tests; null without fireflies. */
+  queenOnScreen(): { x: number; y: number } | null {
+    const canvas = this.stage.canvas;
+    const point = this.painting?.queenSpot(this.time);
+    if (!point) return null;
+    point.project(this.stage.camera);
+    return {
+      x: ((point.x + 1) / 2) * canvas.clientWidth,
+      y: ((1 - point.y) / 2) * canvas.clientHeight,
+    };
+  }
+
   /**
    * The child places an element in a candidate slot: it grows, then a new stage comes under
    * a veil of light when due. Resolves once everything is over, with the new description.
