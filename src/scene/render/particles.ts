@@ -88,28 +88,27 @@ void main() {
   }
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vDepth = -mv.z;
-  gl_Position = projectionMatrix * mv;
-  gl_PointSize = max(1.0, size * uScale / vDepth);
-  if (aTarget.z >= 0.0) {
-    float s = t - uWrite - aSeed.y * ${WRITE_DELAY.toFixed(2)};
-    float w = smoothstep(0.0, ${WRITE_FLY.toFixed(2)}, s)
-      * (1.0 - smoothstep(${(WRITE_FLY + WRITE_HOLD).toFixed(2)}, ${(WRITE_FLY + WRITE_HOLD + WRITE_BACK).toFixed(2)}, s));
-    if (w > 0.0) {
-      // Never quite in place: each one a little off its dot and circling it, the word floating
-      // like a ribbon (in steps between two dots).
-      vec2 off = (aSeed.wz - 0.5) * 0.25
-        + 0.18 * vec2(sin(t * (0.9 + aSeed.x) + aSeed.y * 6.28), cos(t * (0.8 + aSeed.z) + aSeed.w * 6.28))
-        + vec2(0.0, 0.45 * sin(t * 1.1 - aTarget.x * 3.0));
-      vec2 spot = aTarget.xy + uWritePitch * off;
-      vec3 from = gl_Position.w > 0.0 ? gl_Position.xyz / gl_Position.w : vec3(spot, 1.0);
-      // A curve on the way, and in front of everything once there.
-      vec2 swirl = (aSeed.zw - 0.5) * 0.25 * sin(3.1416 * w);
-      gl_Position = vec4(mix(from.xy, spot, w) + swirl, mix(from.z, -0.999, w), 1.0);
-      gl_PointSize = mix(gl_PointSize, uWritePx * (0.8 + 0.4 * aSeed.z), w);
-      alpha = mix(alpha, 0.7 + 0.3 * sin(t * (2.0 + 2.5 * aSeed.y) + aSeed.x * 20.0), w);
-    }
-    alpha *= mix(1.0, w, aTarget.z);
-  }
+  vec4 clip = projectionMatrix * mv;
+  float pointSize = max(1.0, size * uScale / vDepth);
+  // No branch: with gl_Position and gl_PointSize rewritten in one, Firefox on NVIDIA drew no firefly.
+  float writer = step(0.0, aTarget.z);
+  float s = t - uWrite - aSeed.y * ${WRITE_DELAY.toFixed(2)};
+  float w = writer * smoothstep(0.0, ${WRITE_FLY.toFixed(2)}, s)
+    * (1.0 - smoothstep(${(WRITE_FLY + WRITE_HOLD).toFixed(2)}, ${(WRITE_FLY + WRITE_HOLD + WRITE_BACK).toFixed(2)}, s));
+  // Never quite in place: each one a little off its dot and circling it, the word floating
+  // like a ribbon (in steps between two dots).
+  vec2 off = (aSeed.wz - 0.5) * 0.25
+    + 0.18 * vec2(sin(t * (0.9 + aSeed.x) + aSeed.y * 6.28), cos(t * (0.8 + aSeed.z) + aSeed.w * 6.28))
+    + vec2(0.0, 0.45 * sin(t * 1.1 - aTarget.x * 3.0));
+  vec2 spot = aTarget.xy + uWritePitch * off;
+  vec3 from = clip.xyz / max(clip.w, 1e-4);
+  // A curve on the way, and in front of everything once there.
+  vec2 swirl = (aSeed.zw - 0.5) * 0.25 * sin(3.1416 * w);
+  vec4 written = vec4(mix(from.xy, spot, w) + swirl, mix(from.z, -0.999, w), 1.0);
+  gl_Position = mix(clip, written, step(1e-4, w));
+  gl_PointSize = mix(pointSize, uWritePx * (0.8 + 0.4 * aSeed.z), w);
+  alpha = mix(alpha, 0.7 + 0.3 * sin(t * (2.0 + 2.5 * aSeed.y) + aSeed.x * 20.0), w);
+  alpha *= mix(1.0, w, max(aTarget.z, 0.0));
   vColor = vec4(aColor, alpha);
   vSoft = solid;
 }

@@ -37,6 +37,7 @@ Le rendu est la priorité n°1 : un paysage de plus en plus riche et joli est la
 - Une seule lumière directionnelle avec ombres, et une carte d'ombres limitée au diorama. Seuls le sol (avec ses grands rochers) et les arbres projettent une ombre : les instances (petits rochers, buissons, herbes) n'en projettent pas, leur ombre ne se voit pas depuis la caméra. La passe d'ombres compte dans le budget (compteur « avec ombres »).
 - Pas de post-traitement plein écran en qualité moyenne ou basse : halos et rayons sont simulés par des sprites.
 - Vent et eau en shader de sommets (`onBeforeCompile`), désactivables.
+- Dans un shader de sommets, `gl_Position` et `gl_PointSize` s'écrivent une seule fois, hors de toute branche (`mix`/`step`) : réécrits dans un `if`, Firefox sur NVIDIA ne dessinait plus aucune luciole (#172). Un effet nouveau se vérifie aussi sur le GPU NVIDIA de la station (Firefox de Playwright, `__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia`).
 - Aucune allocation à chaque image dans la boucle de rendu (vecteurs et matrices réutilisés). Animations en pause quand l'onglet est caché.
 - Libérer (`dispose`) géométries, matériaux et textures quand on quitte un tableau ou l'Album.
 - Paliers de qualité automatiques : tout nouvel effet ajoute son champ à `QualitySettings` (`src/scene/render/quality.ts`), ce qui oblige à déclarer son comportement en qualité moyenne et basse.
