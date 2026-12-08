@@ -166,6 +166,7 @@ const ready = sceneOnly
             setQuality: (quality) => app.setQuality(quality),
             freeze: () => app.freezeLandscape,
             setFreeze: (on) => app.setFreezeLandscape(on),
+            setChildName: (name) => (app.childName = name),
           },
           unsaved
             ? practiceSave(

@@ -53,6 +53,7 @@ import {
   type Leaf,
 } from './render/particles';
 import type { QualitySettings } from './render/quality';
+import { assignWriters, writingDots, type Dot } from './render/firefly-writing';
 import { ambienceFor, type Ambience } from './render/richness';
 import {
   BARE_FALL,
@@ -81,6 +82,10 @@ const TAU = Math.PI * 2;
 const TOUCH_PX = 36;
 /** The animal rocket flies under the top of the screen by this much, in CSS pixels (#172). */
 const SKY_MARGIN_PX = 70;
+/** The fireflies write above this share of the screen's height, clear of the trail (#172). */
+const WRITE_BOTTOM = 0.62;
+/** Size of a firefly writing, in steps between two dots: their glows touch. */
+const WRITE_DOT = 1.4;
 /** A touched plant sways (squash and stretch) for this long, in seconds. */
 const SWAY_SECONDS = 1.4;
 
@@ -98,7 +103,9 @@ export type Touched =
   | { kind: 'plant' }
   | { kind: 'rocket'; name: AnimalName }
   | { kind: 'bare' }
-  | { kind: 'loop' };
+  | { kind: 'loop' }
+  /** The fireflies write the child's first name, or draw a heart (`text` empty). */
+  | { kind: 'write'; text: string };
 
 /** Something the child may touch: its reaction, and its secret if it has one. */
 interface Target {
@@ -859,9 +866,10 @@ export class Painting {
    * nearest to it reacts. An animal jumps (`Herd.react`); a tree or a grove sways and throws
    * a few leaves. RAPID_TAPS quick touches in a row on the same thing set off its secret
    * (#172): the animal shoots up like a rocket, the tree loses all its foliage, the eagle
-   * loops the loop. Null when nothing is in reach or it already reacts.
+   * loops the loop. Where nothing is in reach, the fireflies write `name` (#172). Null when
+   * nothing reacts or it already does.
    */
-  touch(x: number, y: number, time: number): Touched | null {
+  touch(x: number, y: number, time: number, name = ''): Touched | null {
     const camera = this.stage.camera;
     const width = this.stage.canvas.clientWidth;
     const height = this.stage.canvas.clientHeight;
@@ -943,7 +951,16 @@ export class Painting {
         });
       });
     }
-    const target = best.target;
+    // Nothing in reach: the fireflies write, at night.
+    const fireflies: Target | null =
+      this.glow.fireflies.length > 0
+        ? {
+            key: 'fireflies',
+            react: () => this.write(x, y, time, name),
+            busy: () => this.glow.writing(time),
+          }
+        : null;
+    const target = best.target ?? fireflies;
     if (!target) return null;
     // Touches during its secret do not count towards the next one: no secret in a loop.
     if (target.busy?.()) {
@@ -1009,6 +1026,40 @@ export class Painting {
   private loopTheLoop(index: number, time: number): Touched | null {
     this.loops.set(index, time);
     return { kind: 'loop' };
+  }
+
+  /**
+   * The fireflies come together around the touch at (x, y) to write `name` facing the camera,
+   * as large as fits on the screen, or draw a heart, then scatter (#172).
+   */
+  private write(x: number, y: number, time: number, name: string): Touched | null {
+    const canvas = this.stage.canvas;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const view = { width, height, x, y, top: SKY_MARGIN_PX, bottom: height * WRITE_BOTTOM };
+    const { dots, pitch } = writingDots(name, view);
+    const p = this.touchPoint;
+    const screen = this.glow.fireflies.map((_, i): Dot => {
+      const home = this.glow.fireflyHome(i);
+      p.set(home.x, home.y, home.z).project(this.stage.camera);
+      // Behind the camera: chosen last.
+      if (p.z > 1) return { x: 1e6, y: 1e6 };
+      return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
+    });
+    const { writers, extras } = assignWriters(screen, dots);
+    const ndc = (dot: number, firefly: number) => ({
+      firefly,
+      x: (dots[dot].x / width) * 2 - 1,
+      y: 1 - (dots[dot].y / height) * 2,
+    });
+    this.glow.write(
+      writers.map((w) => ndc(w.dot, w.firefly)),
+      extras.map((e) => ndc(e.dot, e.near)),
+      time,
+      { x: (2 * pitch) / width, y: (2 * pitch) / height },
+      WRITE_DOT * pitch * (this.stage.renderer.domElement.height / height),
+    );
+    return { kind: 'write', text: name };
   }
 
   /** Height above (x, y, z) still on the screen, under the buttons at its top (#172). */
@@ -1080,6 +1131,7 @@ export class Painting {
     this.follow(time);
     this.herd.update(time);
     this.smoke.update(time);
+    this.glow.update(time);
     this.updateBare(time);
     for (const s of this.spinners) s.pivot.rotation.z = time * s.speed;
     this.cabins.forEach((mesh, index) => {
