@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cleanName } from '../core/name';
 import type { AnimalName } from './animal-catalog';
 import { loadAnimals, type AnimalLibrary } from './animals';
 import { loadAssets, type AssetLibrary } from './assets';
@@ -80,6 +81,8 @@ export class SceneApp {
   onCounters: ((counters: SceneCounters) => void) | null = null;
   /** What the child's touches made react, for the tests. */
   readonly touches: Touched[] = [];
+  /** The child's first name, that the fireflies write at night (#172): the game's, or `?name=`. */
+  childName: string;
 
   private governor: QualityGovernor | null = null;
   private time = 0;
@@ -110,7 +113,7 @@ export class SceneApp {
     this.stage = new Stage(canvas);
     // Only while the child explores: never during a question (#28).
     this.stage.explorer.onTap = (x, y) => {
-      const touched = this.painting?.touch(x, y, this.time);
+      const touched = this.painting?.touch(x, y, this.time, this.childName);
       if (!touched) return;
       this.touches.push(touched);
       if (touched.kind === 'plant') this.sound.song((2 * x) / canvas.clientWidth - 1);
@@ -122,6 +125,7 @@ export class SceneApp {
     );
     canvas.after(this.veil);
     this.description = parseDescription(params);
+    this.childName = cleanName(params.get('name') ?? '');
     // `?quality=` (captures, tests) wins over the saved choice.
     const requested = parseQuality(params.get('quality') ?? localStorage.getItem(QUALITY_KEY));
     this.quality = requested === 'auto' ? 'high' : requested;
@@ -309,6 +313,18 @@ export class SceneApp {
         y: ((1 - point.y) / 2) * canvas.clientHeight,
       };
     });
+  }
+
+  /** Where the queen of the fireflies shows now, for the tests; null without fireflies. */
+  queenOnScreen(): { x: number; y: number } | null {
+    const canvas = this.stage.canvas;
+    const point = this.painting?.queenSpot(this.time);
+    if (!point) return null;
+    point.project(this.stage.camera);
+    return {
+      x: ((point.x + 1) / 2) * canvas.clientWidth,
+      y: ((1 - point.y) / 2) * canvas.clientHeight,
+    };
   }
 
   /**

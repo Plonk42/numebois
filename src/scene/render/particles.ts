@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Rng } from '../../core/rng';
+import { WRITE_BACK, WRITE_DELAY, WRITE_FLY, WRITE_HOLD, WRITE_SECONDS } from './firefly-writing';
 
 /** Fog and output for the unlit effect shaders, matching the scene fog. */
 export const FOG_PARS = /* glsl */ `
@@ -23,15 +24,23 @@ export const GLOW_FIREFLY = 1;
 export const GLOW_SPARKLE = 2;
 export const GLOW_SNOW = 3;
 export const GLOW_BURST = 4;
+export const GLOW_QUEEN = 5;
 
 const GLOW_VERTEX = /* glsl */ `
 attribute vec4 aSeed;
 attribute float aKind;
 attribute vec3 aColor;
+// A firefly writing (#172): its dot on the screen (NDC), and z: -1 none, 0 one of the painting,
+// 1 one made for the writing, seen only on its way.
+attribute vec3 aTarget;
 uniform float uTime;
 uniform float uScale;
 uniform vec3 uBurstOrigin;
 uniform float uBurstTime;
+uniform float uWrite;
+uniform float uWritePx;
+uniform vec2 uWritePitch;
+uniform vec3 uQueen;
 varying vec4 vColor;
 varying float vSoft;
 varying float vDepth;
@@ -69,7 +78,7 @@ void main() {
     alpha = smoothstep(0.0, 0.1, loop) * (1.0 - smoothstep(0.92, 1.0, loop));
     size = 0.1 + 0.07 * aSeed.x;
     solid = 1.0;
-  } else {
+  } else if (aKind < 4.5) {
     // Growth burst: sparks thrown up and out from the new plant.
     float age = t - uBurstTime - aSeed.w * 0.35;
     float life = 1.3 + aSeed.y * 0.9;
@@ -78,11 +87,37 @@ void main() {
     p = uBurstOrigin + dir * age * (1.6 + aSeed.y * 1.8) * (1.0 - 0.28 * age) + vec3(0.0, -1.1 * age * age, 0.0);
     alpha = (age > 0.0 && age < life) ? (1.0 - smoothstep(life * 0.5, life, age)) : 0.0;
     size = 0.22 + 0.2 * aSeed.z;
+  } else {
+    // Queen of the fireflies: as large as the others, told apart by her gold and her quick,
+    // hard blink only: the child has to look for her.
+    p = uQueen;
+    float pulse = pow(0.5 + 0.5 * sin(t * 8.5), 2.0);
+    alpha = 0.15 + 0.85 * pulse;
+    size = 0.8;
   }
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vDepth = -mv.z;
-  gl_Position = projectionMatrix * mv;
-  gl_PointSize = max(1.0, size * uScale / vDepth);
+  vec4 clip = projectionMatrix * mv;
+  float pointSize = max(1.0, size * uScale / vDepth);
+  // No branch: with gl_Position and gl_PointSize rewritten in one, Firefox on NVIDIA drew no firefly.
+  float writer = step(0.0, aTarget.z);
+  float s = t - uWrite - aSeed.y * ${WRITE_DELAY.toFixed(2)};
+  float w = writer * smoothstep(0.0, ${WRITE_FLY.toFixed(2)}, s)
+    * (1.0 - smoothstep(${(WRITE_FLY + WRITE_HOLD).toFixed(2)}, ${(WRITE_FLY + WRITE_HOLD + WRITE_BACK).toFixed(2)}, s));
+  // Never quite in place: each one a little off its dot and circling it, the word floating
+  // like a ribbon (in steps between two dots).
+  vec2 off = (aSeed.wz - 0.5) * 0.25
+    + 0.18 * vec2(sin(t * (0.9 + aSeed.x) + aSeed.y * 6.28), cos(t * (0.8 + aSeed.z) + aSeed.w * 6.28))
+    + vec2(0.0, 0.45 * sin(t * 1.1 - aTarget.x * 3.0));
+  vec2 spot = aTarget.xy + uWritePitch * off;
+  vec3 from = clip.xyz / max(clip.w, 1e-4);
+  // A curve on the way, and in front of everything once there.
+  vec2 swirl = (aSeed.zw - 0.5) * 0.25 * sin(3.1416 * w);
+  vec4 written = vec4(mix(from.xy, spot, w) + swirl, mix(from.z, -0.999, w), 1.0);
+  gl_Position = mix(clip, written, step(1e-4, w));
+  gl_PointSize = mix(pointSize, uWritePx * (0.8 + 0.4 * aSeed.z), w);
+  alpha = mix(alpha, 0.7 + 0.3 * sin(t * (2.0 + 2.5 * aSeed.y) + aSeed.x * 20.0), w);
+  alpha *= mix(1.0, w, max(aTarget.z, 0.0));
   vColor = vec4(aColor, alpha);
   vSoft = solid;
 }
@@ -113,10 +148,25 @@ export interface GlowParticle {
   color: THREE.Color;
 }
 
+/** A dot of the writing on the screen (NDC), and the firefly that goes there (#172). */
+export interface WritingDot {
+  /** Index in `fireflies`: the firefly itself, or the one a new firefly starts from. */
+  firefly: number;
+  x: number;
+  y: number;
+}
+
 /** Glowing dots in one draw call: pollen, fireflies, sparkles, snow and growth sparks. */
 export class GlowPoints {
   readonly points: THREE.Points;
+  /** Indices of the fireflies among the particles. */
+  readonly fireflies: number[] = [];
   private readonly material: THREE.ShaderMaterial;
+  private readonly particles: readonly GlowParticle[];
+  private readonly rng: Rng;
+  /** Fireflies made for the writing, out of the painting once it is over (#172). */
+  private extras: THREE.Points | null = null;
+  private writeEnd = -Infinity;
 
   constructor(
     particles: readonly GlowParticle[],
@@ -124,22 +174,28 @@ export class GlowPoints {
     shared: { uTime: { value: number } },
   ) {
     const rng = new Rng(seed).fork('glow');
+    this.particles = particles;
+    this.rng = new Rng(seed).fork('writing');
     const n = particles.length;
     const position = new Float32Array(n * 3);
     const seeds = new Float32Array(n * 4);
     const kind = new Float32Array(n);
     const color = new Float32Array(n * 3);
+    const target = new Float32Array(n * 3);
     particles.forEach((p, i) => {
       position.set([p.x, p.y, p.z], i * 3);
       seeds.set([rng.next(), rng.next(), rng.next(), rng.next()], i * 4);
       kind[i] = p.kind;
       color.set([p.color.r, p.color.g, p.color.b], i * 3);
+      target[i * 3 + 2] = -1;
+      if (p.kind === GLOW_FIREFLY) this.fireflies.push(i);
     });
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
     geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
     geometry.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
     geometry.setAttribute('aColor', new THREE.BufferAttribute(color, 3));
+    geometry.setAttribute('aTarget', new THREE.BufferAttribute(target, 3));
     this.material = new THREE.ShaderMaterial({
       vertexShader: GLOW_VERTEX,
       fragmentShader: GLOW_FRAGMENT,
@@ -153,6 +209,10 @@ export class GlowPoints {
         uScale: { value: 600 },
         uBurstOrigin: { value: new THREE.Vector3() },
         uBurstTime: { value: -100 },
+        uWrite: { value: -1000 },
+        uWritePx: { value: 1 },
+        uWritePitch: { value: new THREE.Vector2() },
+        uQueen: { value: new THREE.Vector3(0, -1000, 0) },
         uFogColor: { value: new THREE.Color() },
         uFogNear: { value: 1 },
         uFogFar: { value: 1000 },
@@ -178,7 +238,90 @@ export class GlowPoints {
     this.material.uniforms.uBurstTime.value = time;
   }
 
+  /** Where the queen of the fireflies flies now (#172). */
+  setQueen(at: THREE.Vector3): void {
+    this.material.uniforms.uQueen.value.copy(at);
+  }
+
+  /** Where the firefly `index` of `fireflies` lives, in the painting. */
+  fireflyHome(index: number): GlowParticle {
+    return this.particles[this.fireflies[index]];
+  }
+
+  /** The fireflies are writing (#172). */
+  writing(time: number): boolean {
+    return time < this.writeEnd;
+  }
+
+  /**
+   * The fireflies fly to their dots on the screen (`writers`), new ones made for the writing
+   * join them from among them (`extras`), stay a moment, and scatter (#172). `pitch`: step
+   * between two dots in NDC; `dotPx`: size of a dot in pixels of the drawing buffer.
+   */
+  write(
+    writers: readonly WritingDot[],
+    extras: readonly WritingDot[],
+    time: number,
+    pitch: { x: number; y: number },
+    dotPx: number,
+  ): void {
+    this.removeExtras();
+    const target = this.points.geometry.getAttribute('aTarget') as THREE.BufferAttribute;
+    for (const i of this.fireflies) target.setZ(i, -1);
+    for (const w of writers) target.setXYZ(this.fireflies[w.firefly], w.x, w.y, 0);
+    target.needsUpdate = true;
+    const uniforms = this.material.uniforms;
+    uniforms.uWrite.value = time;
+    uniforms.uWritePx.value = dotPx;
+    uniforms.uWritePitch.value.set(pitch.x, pitch.y);
+    this.writeEnd = time + WRITE_SECONDS;
+    if (extras.length === 0) return;
+    const n = extras.length;
+    const position = new Float32Array(n * 3);
+    const seeds = new Float32Array(n * 4);
+    const color = new Float32Array(n * 3);
+    const targets = new Float32Array(n * 3);
+    const rng = this.rng;
+    extras.forEach((e, i) => {
+      const home = this.fireflyHome(e.firefly);
+      position.set(
+        [home.x + rng.range(-1, 1), home.y + rng.range(-0.3, 0.3), home.z + rng.range(-1, 1)],
+        i * 3,
+      );
+      seeds.set([rng.next(), rng.next(), rng.next(), rng.next()], i * 4);
+      color.set([home.color.r, home.color.g, home.color.b], i * 3);
+      targets.set([e.x, e.y, 1], i * 3);
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
+    geometry.setAttribute(
+      'aKind',
+      new THREE.BufferAttribute(new Float32Array(n).fill(GLOW_FIREFLY), 1),
+    );
+    geometry.setAttribute('aColor', new THREE.BufferAttribute(color, 3));
+    geometry.setAttribute('aTarget', new THREE.BufferAttribute(targets, 3));
+    this.extras = new THREE.Points(geometry, this.material);
+    this.extras.frustumCulled = false;
+    this.extras.renderOrder = this.points.renderOrder;
+    this.extras.name = 'writing';
+    this.points.add(this.extras);
+  }
+
+  /** Per frame: the fireflies made for the writing leave once it is over. */
+  update(time: number): void {
+    if (this.extras && time >= this.writeEnd) this.removeExtras();
+  }
+
+  private removeExtras(): void {
+    if (!this.extras) return;
+    this.points.remove(this.extras);
+    this.extras.geometry.dispose();
+    this.extras = null;
+  }
+
   dispose(): void {
+    this.removeExtras();
     this.points.geometry.dispose();
     this.material.dispose();
   }

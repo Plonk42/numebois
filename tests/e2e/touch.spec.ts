@@ -9,6 +9,18 @@ async function tap(cdp: CDPSession, x: number, y: number) {
 
 const touches = (page: Page) => page.evaluate(() => window.__numebois!.touches());
 
+/** Five quick touches, sent at once: awaited one by one, each waits for a frame of the software renderer. */
+async function rapid(cdp: CDPSession, x: number, y: number) {
+  const sent: Promise<unknown>[] = [];
+  for (let i = 0; i < 5; i++) {
+    sent.push(
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }),
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    );
+  }
+  await Promise.all(sent);
+}
+
 /** Where the doe shows, read and touched at once: she walks. */
 async function tapDoe(page: Page, cdp: CDPSession) {
   const animals = await page.evaluate(() => window.__numebois!.animals());
@@ -189,17 +201,6 @@ test('secrets du paysage : la biche fusée, l’arbre qui perd tout au quatrièm
     .toBe(true);
   const find = async (name: string) =>
     (await page.evaluate(() => window.__numebois!.animals())).find((a) => a.name === name)!;
-  // Sent at once: awaited one by one, each waits for a frame of the software renderer.
-  const rapid = async (x: number, y: number) => {
-    const sent: Promise<unknown>[] = [];
-    for (let i = 0; i < 5; i++) {
-      sent.push(
-        cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }),
-        cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
-      );
-    }
-    await Promise.all(sent);
-  };
 
   // Five quick touches on the doe: she jumps, then shoots up like a rocket.
   const doe = await find('Deer');
@@ -214,7 +215,7 @@ test('secrets du paysage : la biche fusée, l’arbre qui perd tout au quatrièm
       watched.rise = Math.max(watched.rise, start - now);
     }, 16);
   });
-  await rapid(doe.x, doe.y);
+  await rapid(cdp, doe.x, doe.y);
   await expect
     .poll(() => touches(page))
     .toEqual([
@@ -223,7 +224,7 @@ test('secrets du paysage : la biche fusée, l’arbre qui perd tout au quatrièm
     ]);
   // One rocket at a time: the fox only jumps.
   const fox = await find('Fox');
-  await rapid(fox.x, fox.y);
+  await rapid(cdp, fox.x, fox.y);
   await expect.poll(async () => (await touches(page)).length).toBe(3);
   expect((await touches(page)).at(-1)).toEqual({ kind: 'animal', name: 'Fox' });
   await expect
@@ -253,7 +254,7 @@ test('secrets du paysage : la biche fusée, l’arbre qui perd tout au quatrièm
     .toEqual([{ kind: 'plant' }, { kind: 'plant' }, { kind: 'plant' }, { kind: 'bare' }]);
   // Touched again while bare, nothing.
   start = (await touches(page)).length;
-  await rapid(tired.x, tired.y);
+  await rapid(cdp, tired.x, tired.y);
   await page.waitForTimeout(300);
   expect(await since(start)).toEqual([]);
   // Another tree, right after: it only sways, a minute must pass.
@@ -268,9 +269,75 @@ test('secrets du paysage : la biche fusée, l’arbre qui perd tout au quatrièm
     .poll(async () => (await page.evaluate(() => window.__numebois!.view())).active)
     .toBe(false);
   const still = await find('Fox');
-  await rapid(still.x, still.y);
-  await rapid(other.x, other.y);
+  await rapid(cdp, still.x, still.y);
+  await rapid(cdp, other.x, other.y);
   await page.waitForTimeout(300);
   expect(await touches(page)).toHaveLength(count);
+  expect(errors).toEqual([]);
+});
+
+test('secrets du paysage : la nuit, un appui sur la reine des lucioles, elles écrivent le prénom, jamais pendant une question (#172)', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('./?seed=3&name=Zébulon');
+  await page.evaluate(() => window.__numebois!.ready);
+  await loadSave(page, {
+    version: 6,
+    savedAt: '2026-11-24T10:00:00.000Z',
+    leaves: 0,
+    seeds: 0,
+    trailLength: 'short',
+    painting: {
+      biome: 'clearing',
+      seed: 3,
+      stage: 5,
+      season: 'summer',
+      seasons: ['summer'],
+      night: 'shown',
+      elements: [0, 1, 2, 3, 4, 5, 6].map((slot) => ({ slot, day: 1 })),
+      animals: ['Deer'],
+      rares: ['fireflies'],
+    },
+    progress: [],
+    facts: [],
+    history: [],
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await expect(page.locator('#walk')).toBeVisible();
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__numebois!.view())).active)
+    .toBe(true);
+
+  // The sky, left of the clearing: nothing there, even touched quickly.
+  await rapid(cdp, 100, 260);
+  await page.waitForTimeout(300);
+  expect(await touches(page)).toEqual([]);
+  // Their queen, read and touched at once: she flies. Again while they write, nothing; the
+  // doe still gets up.
+  const tapQueen = async () => {
+    const queen = (await page.evaluate(() => window.__numebois!.queen()))!;
+    await tap(cdp, queen.x, queen.y);
+  };
+  await tapQueen();
+  await tapQueen();
+  await tapDoe(page, cdp);
+  await expect
+    .poll(() => touches(page))
+    .toEqual([
+      { kind: 'write', text: 'Zébulon' },
+      { kind: 'animal', name: 'Deer' },
+    ]);
+
+  // During a question, the sky does nothing.
+  await startTrail(page);
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__numebois!.view())).active)
+    .toBe(false);
+  await rapid(cdp, 100, 260);
+  await page.waitForTimeout(300);
+  expect(await touches(page)).toHaveLength(2);
   expect(errors).toEqual([]);
 });

@@ -239,6 +239,8 @@ export interface GameForest extends SpotsForest {
   /** The landscape stopped behind a question (parent menu, on trial). */
   freeze(): boolean;
   setFreeze(on: boolean): void;
+  /** The child's first name, that the fireflies write at night (#172). */
+  setChildName(name: string): void;
 }
 
 /** Read by the end-to-end tests. */
@@ -586,6 +588,7 @@ function Game(props: Props) {
     const id = window.setTimeout(() => setGreeting(false), GREETING_MS);
     return () => clearTimeout(id);
   }, [greeting]);
+  useEffect(() => forest.setChildName(name), [name]);
   // A painting completed before the game stopped: its grand finale, or the next one to choose.
   useEffect(() => {
     if (!isComplete(forest.description())) return;
