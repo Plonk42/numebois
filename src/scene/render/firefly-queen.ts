@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
 /**
- * The queen of the fireflies (#172, the owner's idea): larger, golden, blinking harder and
- * faster than the others, she wanders around the meadow at night; a touch on her and the
- * fireflies write the child's first name.
+ * The queen of the fireflies (#172, the owner's idea): as large as the others, told apart only
+ * by her gold and her quick, hard blink, she wanders around the meadow at night; a touch on her
+ * and the fireflies write the child's first name.
  */
 
 /** Her speed along her round, in units per second: slow enough for a child's finger. */

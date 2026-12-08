@@ -88,11 +88,12 @@ void main() {
     alpha = (age > 0.0 && age < life) ? (1.0 - smoothstep(life * 0.5, life, age)) : 0.0;
     size = 0.22 + 0.2 * aSeed.z;
   } else {
-    // Queen of the fireflies: where the painting puts her, blinking hard and fast.
+    // Queen of the fireflies: as large as the others, told apart by her gold and her quick,
+    // hard blink only: the child has to look for her.
     p = uQueen;
     float pulse = pow(0.5 + 0.5 * sin(t * 5.5), 2.0);
-    alpha = 0.3 + 0.7 * pulse;
-    size = 1.3 + 1.1 * pulse;
+    alpha = 0.15 + 0.85 * pulse;
+    size = 0.6;
   }
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vDepth = -mv.z;
