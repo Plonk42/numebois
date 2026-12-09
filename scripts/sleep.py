@@ -89,15 +89,26 @@ def follow(rig, child, parent):
 
 def lowest(scene, rig):
     """Lowest point of the posed meshes, in the armature's space."""
+    return lowest_bone(scene, rig)[0]
+
+
+def lowest_bone(scene, rig):
+    """Lowest point of the posed meshes, and the bone that carries it most."""
     deps = bpy.context.evaluated_depsgraph_get()
-    low = math.inf
+    low, bone = math.inf, None
     for o in scene.objects:
-        if o.type != "MESH":
+        # The Deer's file has a loose Icosphere (a bone shape) that the game leaves out (#222).
+        if o.type != "MESH" or o.parent is not rig:
             continue
         ev = o.evaluated_get(deps)
         m = rig.matrix_world.inverted() @ ev.matrix_world
-        low = min(low, min((m @ v.co).z for v in ev.data.vertices))
-    return low
+        for v in ev.data.vertices:
+            z = (m @ v.co).z
+            if z < low:
+                groups = o.data.vertices[v.index].groups
+                main = max(groups, key=lambda g: g.weight, default=None)
+                low, bone = z, main and o.vertex_groups[main.group].name
+    return low, bone
 
 
 HOOFED = {
@@ -143,16 +154,42 @@ def lie_down(scene, rig, p, clips):
     for s in "LR":
         for ik, leg in feet:
             follow(rig, f"{ik}.{s}", f"{leg}.{s}")
-    for bone, yaw in p.get("bend", ()):
-        turn(rig, bone, (0, 0, 1), yaw)
-    for bone, yaw, down in p["neck"]:
-        turn(rig, bone, (0, 0, 1), yaw)
-        nod(rig, bone, down)
-    if "Tail1" in bones:
-        turn(rig, "Tail1", (1, 0, 0), p["tail"])
-    tail = [b.name for b in bones if b.name.startswith("Tail")]
-    for bone in tail if "wrap" in p else ():
-        turn(rig, bone, (0, 0, 1), p["wrap"])
+    lying = {pb.name: pb.matrix_basis.copy() for pb in bones}
+
+    def curl(bow, lift):
+        for pb in bones:
+            pb.matrix_basis = lying[pb.name]
+        bpy.context.view_layer.update()
+        for bone, yaw in p.get("bend", ()):
+            turn(rig, bone, (0, 0, 1), yaw)
+        for bone, yaw, down in p["neck"]:
+            turn(rig, bone, (0, 0, 1), yaw)
+            nod(rig, bone, down * bow)
+        if "Tail1" in bones:
+            turn(rig, "Tail1", (1, 0, 0), p["tail"] + lift)
+        tail = [b.name for b in bones if b.name.startswith("Tail")]
+        for bone in tail if "wrap" in p else ():
+            turn(rig, bone, (0, 0, 1), p["wrap"])
+        return lowest_bone(scene, rig)
+
+    bow, lift = settle(curl)
+    print(rig.name, "bow", bow, "tail lift", lift, "lowest", curl(bow, lift))
+
+
+def settle(curl):
+    """Nothing sinks into the grass (#222): a long neck bows less, a long tail lies higher."""
+    bow, lift = 1.0, 0
+    low, bone = curl(bow, lift)
+    while low < -0.03 and bone:
+        if bone.startswith("Tail") and abs(lift) < 60:
+            up, down = curl(bow, lift + 5), curl(bow, lift - 5)
+            lift += 5 if up[0] >= down[0] else -5
+        elif not bone.startswith("Tail") and bow > 0:
+            bow = round(bow - 0.1, 1)
+        else:
+            break
+        low, bone = curl(bow, lift)
+    return bow, lift
 
 
 def tuck(scene, rig, p, clips):
