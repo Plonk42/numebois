@@ -1,11 +1,12 @@
 /**
- * The child's report, presented by Plume, for the parent: a PDF made from an exported save
- * (rhythm, notions, facts, challenges, astuces, advice), with a photo of the painting in progress
- * taken in the game. Written under `assets-private/reports/` (ignored: it holds the first name).
+ * The child's report, presented by Plume (skill `save-report`). The script only shows the data;
+ * the analysis is written for each report, in Plume's words, in a Markdown file beside the PDF.
  *
- *   npm run report -- <save.json> [--out <file.pdf>] [--url http://127.0.0.1:5173/numebois/]
+ *   npm run report -- <save.json> --summary       the data, as text, to write the analysis
+ *   npm run report -- <save.json> [--analysis <file.md>] [--out <file.pdf>] [--url <game>]
  *
- * Without a server at `--url`, the script starts Vite for the photo.
+ * Both files go under `assets-private/reports/` (ignored: they hold the first name). The photo of
+ * the painting is taken in the game; without a server at `--url`, the script starts Vite.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -14,7 +15,13 @@ import { chromium } from '@playwright/test';
 import { dayLabel } from '../src/core/day';
 import { leavesPerElement } from '../src/core/economy';
 import { AUTOMATED_DAYS, isKnown, type FactProgress } from '../src/core/facts';
-import { ACQUIRE_RATE, isAcquired, masteryRate, type SkillProgress } from '../src/core/mastery';
+import {
+  ACQUIRE_RATE,
+  bestLevel,
+  isAcquired,
+  masteryRate,
+  type SkillProgress,
+} from '../src/core/mastery';
 import type { ChallengeRecord } from '../src/core/records';
 import { curriculum } from '../src/core/registry';
 import { Rng } from '../src/core/rng';
@@ -38,7 +45,7 @@ function option(name: string, fallback: string): string {
 
 const input = process.argv[2];
 if (!input || input.startsWith('--')) {
-  console.error('npm run report -- <sauvegarde.json> [--out <fichier.pdf>] [--url <jeu>]');
+  console.error('npm run report -- <sauvegarde.json> [--summary] [--analysis <fichier.md>]');
   process.exit(1);
 }
 
@@ -54,9 +61,9 @@ const data = parsed.data;
 const savedAt = new Date(data.savedAt);
 const today = Math.floor((savedAt.getTime() - savedAt.getTimezoneOffset() * 60_000) / DAY_MS);
 const name = data.name.trim() || 'l’enfant';
-const out = resolve(
-  option('out', join(root, 'assets-private', 'reports', `bilan-${isoDate(today)}.pdf`)),
-);
+const reports = join(root, 'assets-private', 'reports');
+const out = resolve(option('out', join(reports, `bilan-${isoDate(today)}.pdf`)));
+const analysisFile = resolve(option('analysis', join(reports, `bilan-${isoDate(today)}.md`)));
 
 // ---------------------------------------------------------------------------------------------
 // Small helpers.
@@ -83,7 +90,7 @@ const rateOf = (plays: readonly Play[]) => {
 const minutesOf = (plays: readonly Play[]) => sum(plays.map((p) => p.ms)) / 60_000;
 
 // ---------------------------------------------------------------------------------------------
-// Rhythm.
+// The data, with no judgement: the analysis is written apart.
 
 const plays = data.plays;
 const trails = plays.filter((p) => p.kind === 'trail');
@@ -92,19 +99,6 @@ const span = today - first + 1;
 const playDays = [...new Set(plays.map((p) => p.day))].sort((a, b) => a - b);
 const totalMinutes = minutesOf(plays);
 const history = data.history;
-const recentRate = history.length > 0 ? history.filter(Boolean).length / history.length : null;
-const struggling = recentRate !== null && recentRate < LOW_RATE;
-const third = Math.max(1, Math.ceil(trails.length / 3));
-const earlyRate = rateOf(trails.slice(0, third));
-const lateRate = rateOf(trails.slice(-third));
-const favouriteDays = (() => {
-  const counts = new Map<string, number>();
-  for (const day of playDays) counts.set(weekday(day), (counts.get(weekday(day)) ?? 0) + 1);
-  return [...counts].filter(([, n]) => n >= 2).map(([day]) => day);
-})();
-
-// ---------------------------------------------------------------------------------------------
-// Notions.
 
 const progress = new Map<string, SkillProgress>(data.progress.map((p) => [p.skill, p]));
 const acquired = skills.filter((s) => isAcquired(progress.get(s.id)));
@@ -112,61 +106,6 @@ const learning = skills.filter((s) => progress.get(s.id)?.stage === 'learning');
 const waiting = skills.filter((s) => (progress.get(s.id)?.stage ?? 'discovery') === 'discovery');
 const nextUp = waiting.filter((s) => s.prerequisites.every((id) => isAcquired(progress.get(id))));
 const vocabulary = BIOMES[data.painting.biome].vocabulary;
-
-type Kind = 'acquired' | 'almost' | 'good' | 'wall' | 'hesitant' | 'starting';
-interface Diagnosis {
-  kind: Kind;
-  text: string;
-  /** The level where the notion resists. */
-  level?: number;
-  /** Right and wrong alternate at that level: it neither rises nor falls. */
-  alternating?: boolean;
-}
-const KIND_LABELS: Record<Kind, string> = {
-  acquired: 'Acquise',
-  almost: 'Presque acquise',
-  good: 'Avance bien',
-  wall: 'Bute',
-  hesitant: 'Hésite',
-  starting: 'Commence',
-};
-
-function diagnose(skill: Skill, p: SkillProgress): Diagnosis {
-  const { recent } = p;
-  const at = (level: number) => recent.filter((a) => a.level === level);
-  const right = (answers: readonly { right: boolean }[]) => answers.filter((a) => a.right).length;
-  const score = (answers: readonly { right: boolean }[]) =>
-    `${right(answers)} juste${right(answers) > 1 ? 's' : ''} sur ${answers.length}`;
-  const of = (level: number) => `niveau ${level + 1} sur ${skill.levels}`;
-  if (isAcquired(p)) return { kind: 'acquired', text: `Acquise : ${score(recent)} récemment.` };
-  if (recent.length < 4)
-    return { kind: 'starting', text: `Vient de commencer : ${score(recent)}.` };
-  const rate = masteryRate(p);
-  if (p.level === skill.levels - 1 && rate >= ACQUIRE_RATE) {
-    return { kind: 'almost', text: `Dernier niveau atteint, ${score(recent)} : bientôt acquise.` };
-  }
-  const levels = [...new Set(recent.map((a) => a.level))].sort((a, b) => a - b);
-  const wall = levels.find((l) => at(l).length >= 3 && right(at(l)) / at(l).length < 0.5);
-  if (wall !== undefined && wall > 0 && at(wall - 1).length > 0) {
-    if (right(at(wall - 1)) / at(wall - 1).length >= 0.6) {
-      return {
-        kind: 'wall',
-        level: wall,
-        text: `Réussit le ${of(wall - 1)}, bute au niveau ${wall + 1} : ${score(at(wall))}.`,
-      };
-    }
-  }
-  if (rate >= LOW_RATE) return { kind: 'good', text: `Au ${of(p.level)}, ${score(recent)}.` };
-  const here = at(p.level).map((a) => a.right);
-  const alternating =
-    here.length >= 4 && here.every((r, i) => i < 2 || !(r === here[i - 1] && r === here[i - 2]));
-  return {
-    kind: 'hesitant',
-    level: p.level,
-    alternating,
-    text: `Hésite au ${of(p.level)} : ${score(at(p.level))}${alternating ? ', en alternance' : ''}.`,
-  };
-}
 
 /** A question of the notion at that level, as the child sees it, with its answer. */
 function example(skill: Skill, level: number): string {
@@ -176,14 +115,6 @@ function example(skill: Skill, level: number): string {
   const short = statement.length > 70 ? `${statement.slice(0, 68)}…` : statement;
   return `${short} → ${exercise.answer}${unit}`;
 }
-
-const diagnoses = new Map(
-  [...learning, ...acquired].map((s) => [s.id, diagnose(s, progress.get(s.id)!)]),
-);
-const ofKind = (...kinds: Kind[]) =>
-  learning.filter((s) => kinds.includes(diagnoses.get(s.id)!.kind));
-const blocked = ofKind('wall', 'hesitant');
-const almost = ofKind('almost');
 
 const schoolEnd = (() => {
   const date = new Date(today * DAY_MS);
@@ -225,14 +156,7 @@ const factSkills = skills
     const states = new Map(skill.facts!.all.map((f) => [f, factState(skill, factProgress.get(f))]));
     const having = (state: FactState) => skill.facts!.all.filter((f) => states.get(f) === state);
     const tried = skill.facts!.all.filter((f) => states.get(f) !== 'unseen');
-    const answers = sum(tried.map((f) => factProgress.get(f)!.tries));
-    const right = sum(tried.map((f) => factProgress.get(f)!.right));
-    const level = progress.get(skill.id)?.level ?? 0;
-    // Facts of levels already passed, still slow or wrong: the level rose before they were known.
-    const behind = [...having('slow'), ...having('error')].filter(
-      (f) => skill.facts!.exercise(f, new Rng(1)).level < level,
-    );
-    return { skill, states, having, tried, accuracy: answers ? right / answers : 0, behind };
+    return { skill, states, having, tried };
   });
 
 // ---------------------------------------------------------------------------------------------
@@ -240,10 +164,8 @@ const factSkills = skills
 
 const lessons: Lesson[] = DOMAINS.flatMap((d) => d.lessons ?? []);
 const seen = new Set(data.notebook);
-const opened = skills.filter((s) => diagnoses.has(s.id));
+const opened = [...learning, ...acquired];
 const lessonsOf = (skill: Skill) => lessons.filter((l) => l.skill === skill.id);
-const unseenFor = (skill: Skill) => lessonsOf(skill).filter((l) => !seen.has(l.id));
-const blockedWithout = blocked.filter((s) => lessonsOf(s).length === 0);
 
 const biome = BIOMES[data.painting.biome];
 const placed = data.painting.elements.length;
@@ -252,7 +174,6 @@ let toFinish = 0;
 for (let n = placed; n < MAX_ELEMENTS; n++) toFinish += leavesPerElement(stageFor(n));
 const leavesMissing = Math.max(0, toFinish - data.leaves);
 const rightPerTrail = trails.length ? sum(trails.map((t) => t.right)) / trails.length : 0;
-const trailsToFinish = rightPerTrail > 0 ? Math.ceil(leavesMissing / rightPerTrail) : null;
 
 const records: ChallengeRecord[] = data.records.filter((r) => r.attempts.length > 0);
 const isRace = (record: ChallengeRecord) => record.format.startsWith('race');
@@ -265,167 +186,212 @@ const scoreText = (record: ChallengeRecord, score: number) =>
 const skillName = (id: string) => skills.find((s) => s.id === id)?.name ?? id;
 
 // ---------------------------------------------------------------------------------------------
-// What Plume says.
+// The data as text, to write the analysis: everything the report shows, and more.
 
-const names = (list_: readonly Skill[]) => list(list_.map((s) => quote(s.name)));
-/** The first facts of a list, ending the sentence. */
-const few = (facts: readonly string[]) =>
-  facts.length > 6
-    ? `${facts.slice(0, 6).map(factText).join(', ')}…`
-    : `${list(facts.map(factText))}.`;
-
-const cover = [
-  `Bonjour ! Je suis Plume, la chouette qui accompagne ${esc(name)} dans sa forêt.`,
-  `Depuis le ${dayLabel(first)}, ${esc(name)} a joué ${plural(playDays.length, 'jour')} sur ${span}, ` +
-    `${Math.round(totalMinutes)} minutes en tout. Voici ce que j’ai observé.`,
-];
-
-const rhythmSays: string[] = [];
-rhythmSays.push(
-  `${plural(playDays.length, 'jour')} de jeu sur ${span}, ` +
-    `${Math.round(totalMinutes / Math.max(1, playDays.length))} minutes en moyenne ces jours-là` +
-    (favouriteDays.length > 0 ? `, surtout ${list(favouriteDays.map((d) => `le ${d}`))}.` : '.') +
-    ' Des séances courtes et régulières : c’est exactement ce qu’il faut.',
-);
-if (earlyRate !== null && lateRate !== null && lateRate < earlyRate - 0.1) {
-  rhythmSays.push(
-    `La réussite des sentiers baisse : ${pct(earlyRate)} au début, ${pct(lateRate)} ces derniers temps. ` +
-      'Les notions deviennent plus difficiles.',
+function summary(): void {
+  const log = console.log;
+  const day = (d: number) => `${isoDate(d)} ${weekday(d).slice(0, 3)}`;
+  const scores = (ps: readonly Play[]) => ps.map((p) => `${p.right}/${p.questions}`).join(' ');
+  log(`# Sauvegarde du ${isoDate(today)} (version ${data.version})`);
+  log(
+    `Réglages ${JSON.stringify(data.settings)} · automatisation ×${data.automation} · ` +
+      `défis longs ${data.longChallenges} · sentier ${data.trailLength}`,
   );
-} else if (lateRate !== null) {
-  rhythmSays.push(`La réussite des sentiers tient bien : ${pct(lateRate)} ces derniers temps.`);
-}
-if (struggling) {
-  rhythmSays.push(
-    `Sur les ${history.length} dernières réponses, ${pct(recentRate!)} sont justes du premier coup. ` +
-      `Sous ${pct(LOW_RATE)}, je ralentis : questions plus faciles, et pas de nouvelle notion.`,
+  log(
+    `Demandes ${JSON.stringify(data.requests)} · rafale recommandée ${JSON.stringify(data.recommended)} · ` +
+      `Carnet ${JSON.stringify(data.notebookChoices)}`,
   );
-}
-rhythmSays.push(
-  placed >= MAX_ELEMENTS
-    ? 'Le tableau est complet !'
-    : `Le tableau a ${placed} éléments sur ${MAX_ELEMENTS}` +
-        (trailsToFinish !== null
-          ? ` : encore environ ${plural(trailsToFinish, 'sentier')} avant le grand final et l’Album.`
-          : '.'),
-);
+  log(
+    `Moteur : LOW_RATE ${LOW_RATE}, MAX_LEARNING ${MAX_LEARNING}, ACQUIRE_RATE ${ACQUIRE_RATE}, ` +
+      `AUTOMATED_DAYS ${AUTOMATED_DAYS}`,
+  );
 
-const notionSays: string[] = [
-  `${plural(acquired.length, 'notion acquise', 'notions acquises')}, ${learning.length} en cours, ` +
-    `sur les ${skills.length} du programme.`,
-];
-if (learning.length >= MAX_LEARNING) {
-  notionSays.push(
-    `${learning.length} notions en cours, c’est le maximum : la suivante s’ouvrira dès qu’une de celles-ci sera acquise.`,
-  );
-}
-if (almost.length > 0) {
-  notionSays.push(`${names(almost)} ${almost.length > 1 ? 'sont' : 'est'} presque là.`);
-}
-if (blocked.length > 0) {
-  notionSays.push(`${names(blocked)} ${blocked.length > 1 ? 'résistent' : 'résiste'}.`);
-}
-notionSays.push(
-  `Il reste ${remaining} notions pour environ ${Math.round(weeksLeft)} semaines d’école : ` +
-    `à peu près ${(remaining / weeksLeft).toFixed(1).replace('.', ',')} par semaine.`,
-);
-
-const factSays = factSkills.map(({ skill, having, tried, accuracy }) => {
-  const slow = [...having('slow'), ...having('error')];
-  return (
-    `${quote(skill.name)} : ${tried.length} faits vus sur ${skill.facts!.all.length}, ` +
-    `${having('known').length} par cœur, ${having('near').length} presque, ${pct(accuracy)} de justes. ` +
-    (slow.length > 0 ? `Encore lents ou fragiles : ${few(slow)}` : '')
-  );
-});
-for (const record of records.filter(isRace)) {
-  const scores = record.attempts.map((a) => a.score);
-  if (scores.length > 1 && Math.min(...scores) < scores[0]) {
-    factSays.push(
-      `À la course de la feuille (${skillName(record.skill).toLowerCase()}), ` +
-        `${Math.round(scores[0] / 1000)} s puis ${Math.round(Math.min(...scores) / 1000)} s : quel progrès !`,
+  log(`\n## Parties, ${playDays.length} jours sur ${span}, ${Math.round(totalMinutes)} min`);
+  for (const d of playDays) {
+    const of = (kind: Play['kind']) => plays.filter((p) => p.day === d && p.kind === kind);
+    log(
+      `${day(d)} ${Math.round(minutesOf(plays.filter((p) => p.day === d)))} min · ` +
+        `sentiers ${scores(of('trail'))} · rafales ${scores(of('drill'))} · défis ${scores(of('challenge'))}`,
     );
   }
+  const recent = history.filter(Boolean).length / Math.max(1, history.length);
+  log(
+    `${history.length} dernières réponses du sentier : ${history.map((r) => (r ? 'V' : 'x')).join('')} (${pct(recent)})`,
+  );
+
+  log(`\n## Tableau`);
+  log(
+    `${biome.name}, palier ${stage} (${biome.stageNames[stage]}), ${placed}/${MAX_ELEMENTS} éléments, ` +
+      `animaux ${data.painting.animals.join(' ')}, saisons ${data.painting.seasons.join(' ')}, ` +
+      `nuit ${data.painting.night}, rares ${data.painting.rares.join(' ')}`,
+  );
+  log(
+    `Réserve ${data.leaves} feuilles, ${data.seeds} graines ; il manque ${leavesMissing} feuilles pour finir ` +
+      `(${rightPerTrail.toFixed(1)} justes par sentier, hors rafales et records)`,
+  );
+
+  log(`\n## Notions ouvertes (niveau et réponse, V juste, x faux, par jour)`);
+  for (const skill of opened) {
+    const p = progress.get(skill.id)!;
+    const byDay = [...new Set(p.recent.map((a) => a.day))].map(
+      (d) =>
+        `[${isoDate(d).slice(5)}] ` +
+        p.recent
+          .filter((a) => a.day === d)
+          .map((a) => `${a.level + 1}${a.right ? 'V' : 'x'}`)
+          .join(' '),
+    );
+    log(
+      `${skill.id} « ${skill.name} » ${p.stage}, niveau ${p.level + 1}/${skill.levels} ` +
+        `(record ${bestLevel(p) + 1}), réussite ${pct(masteryRate(p))}` +
+        (p.due !== null ? `, révision le ${isoDate(p.due)}` : '') +
+        ` : ${byDay.join(' ')}`,
+    );
+  }
+  log(`Pas encore ouvertes : ${waiting.length} ; prêtes : ${nextUp.map((s) => s.id).join(', ')}`);
+  log(
+    `Fin d'année vers le ${isoDate(schoolEnd)} : ${weeksLeft.toFixed(1)} semaines, ` +
+      `${remaining} notions non acquises`,
+  );
+
+  log(`\n## Exemples par niveau des notions en cours`);
+  for (const skill of learning) {
+    log(skill.id);
+    for (let level = 0; level < skill.levels; level++)
+      log(`  ${level + 1}. ${example(skill, level)}`);
+  }
+
+  log(`\n## Faits (juste/essais, médiane, jours rapides, niveau du fait, état)`);
+  for (const { skill, states, tried } of factSkills) {
+    const level = (progress.get(skill.id)?.level ?? 0) + 1;
+    log(
+      `${skill.id} : temps visé ${skill.facts!.seconds} s, vus ${tried.length}/${skill.facts!.all.length}, ` +
+        `notion au niveau ${level}`,
+    );
+    for (const fact of tried) {
+      const f = factProgress.get(fact)!;
+      log(
+        `  ${keyOf(fact)} ${f.right}/${f.tries} ${(median(f.times) / 1000).toFixed(1)} s ` +
+          `${f.fastDays.length}j niveau ${skill.facts!.exercise(fact, new Rng(1)).level + 1} ${states.get(fact)}`,
+      );
+    }
+  }
+
+  log(`\n## Défis`);
+  for (const r of records) {
+    log(
+      `${r.skill} ${formatLabel(r)} : ` +
+        r.attempts
+          .map((a) => `${isoDate(a.day)} ${scoreText(r, a.score)} (${pct(a.rate)})`)
+          .join(', '),
+    );
+  }
+
+  log(`\n## Astuces vues : ${seen.size} sur ${lessons.length}`);
+  for (const skill of opened) {
+    const own = lessonsOf(skill).map((l) => `${seen.has(l.id) ? '✓' : '○'} ${l.id}`);
+    log(`${skill.id} : ${own.join(', ') || 'aucune astuce'}`);
+  }
 }
 
-const lessonSays: string[] = [
-  `${esc(name)} a vu ${plural(seen.size, 'astuce')} sur ${lessons.length} ; elles restent dans son Carnet.`,
-];
-for (const skill of blocked) {
-  const unseen = unseenFor(skill);
-  if (unseen.length > 0) {
-    lessonSays.push(
-      `Pour ${quote(skill.name)}, l’astuce ${quote(unseen[0].title)} n’a pas encore été vue, alors qu’elle aiderait.`,
-    );
-  }
-}
-if (blockedWithout.length > 0) {
-  lessonSays.push(`Je n’ai encore aucune astuce pour ${names(blockedWithout)}.`);
+if (process.argv.includes('--summary')) {
+  summary();
+  process.exit(0);
 }
 
-const advice: string[] = [];
-if (blocked.length >= 2) {
-  advice.push(
-    `Dans l’espace parent (devoirs de la semaine), mettre en focus ${names(blocked.slice(0, 3))} ` +
-      'pendant une semaine : moins de notions à la fois, plus de répétitions.',
-  );
-}
-for (const skill of blocked) {
-  const unseen = unseenFor(skill);
-  if (unseen.length > 0) {
-    advice.push(`Proposer l’astuce ${quote(unseen[0].title)} depuis l’espace parent.`);
-  }
-}
-for (const { skill, having } of factSkills) {
-  const near = having('near');
-  if (near.length > 0) {
-    advice.push(
-      `${plural(near.length, 'fait')} de ${quote(skill.name)} presque par cœur : ${few(near)} ` +
-        'Une rafale un autre jour suffit.',
-    );
-  }
-}
-if (trailsToFinish !== null && placed < MAX_ELEMENTS && placed >= MAX_ELEMENTS - 8) {
-  advice.push(
-    'Le grand final du tableau approche : un beau moment à partager, puis le choix du décor suivant.',
-  );
-}
-const improved = records.filter(
-  (r) => isRace(r) && r.attempts.length > 1 && r.attempts.at(-1)!.score < r.attempts[0].score,
-);
-if (improved.length > 0)
-  advice.push('Lui montrer ses progrès aux défis : la feuille va plus vite !');
+// ---------------------------------------------------------------------------------------------
+// The analysis, written for each report: Plume's words, by section, and a note per notion.
 
-const workshop: string[] = [];
-if (learning.length >= MAX_LEARNING && blocked.length >= 3) {
-  workshop.push(
-    `${blocked.length} des ${learning.length} notions en cours résistent en même temps : ` +
-      `\`MAX_LEARNING\` (${MAX_LEARNING}) est peut-être trop haut pour cet enfant.`,
+const SECTIONS = ['Accueil', 'Rythme', 'Notions', 'Par cœur', 'Astuces', 'Conseils', 'Atelier'];
+const STATES = {
+  acquise: 'acquired',
+  'presque acquise': 'almost',
+  'avance bien': 'good',
+  bute: 'wall',
+  hésite: 'hesitant',
+  commence: 'starting',
+} as const;
+type Kind = (typeof STATES)[keyof typeof STATES];
+interface NotionNote {
+  kind?: Kind;
+  label: string;
+  /** The level where the notion resists, from 0: an example question of it is shown. */
+  level?: number;
+  text: string;
+}
+
+if (!existsSync(analysisFile)) {
+  console.error(
+    `L'analyse manque : ${analysisFile} (skill save-report, et --summary pour les données).`,
   );
+  process.exit(1);
 }
-for (const skill of blockedWithout) {
-  workshop.push(`Écrire une astuce pour ${quote(skill.name)} (skill \`write-lesson\`).`);
-}
-for (const { skill, behind } of factSkills) {
-  if (behind.length >= 2 && learning.includes(skill)) {
-    workshop.push(
-      `${quote(skill.name)} : niveaux franchis sans automatisme, ${few(behind)} ` +
-        'Passer un niveau demande 3 justes d’affilée, sans condition de temps.',
-    );
+const sections = new Map<string, string[]>();
+const notes = new Map<string, NotionNote>();
+{
+  let current: string[] | null = null;
+  for (const line of readFileSync(analysisFile, 'utf8').split('\n')) {
+    const heading = /^## (.+)$/.exec(line.trim());
+    if (heading) {
+      if (!SECTIONS.includes(heading[1].trim())) {
+        throw new Error(`section inconnue : ${heading[1]} (attendues : ${SECTIONS.join(', ')})`);
+      }
+      current = [];
+      sections.set(heading[1].trim(), current);
+      continue;
+    }
+    // `- <notion> | <état> | <niveau où ça résiste> | <texte>`, état et niveau facultatifs.
+    const note = /^- ([a-z-]+\.[a-z0-9-]+) \|([^|]*)\|([^|]*)\|(.+)$/.exec(line.trim());
+    if (note) {
+      const [, id, state, level, text] = note;
+      const label = state.trim().toLowerCase();
+      if (!skills.some((s) => s.id === id)) throw new Error(`notion inconnue : ${id}`);
+      if (label && !(label in STATES)) throw new Error(`état inconnu pour ${id} : ${label}`);
+      notes.set(id, {
+        kind: label ? STATES[label as keyof typeof STATES] : undefined,
+        label: label.charAt(0).toUpperCase() + label.slice(1),
+        level: level.trim() ? Number(level) - 1 : undefined,
+        text: text.trim(),
+      });
+      continue;
+    }
+    current?.push(line);
   }
 }
-for (const skill of blocked.filter((s) => diagnoses.get(s.id)!.alternating)) {
-  workshop.push(
-    `${quote(skill.name)} : juste et faux en alternance, le niveau ne monte ni ne descend (3 échecs d’affilée pour redescendre).`,
-  );
+
+/** One line of the analysis: `{prénom}`, **bold** and `code`. */
+function inline(text: string): string {
+  return esc(text.replaceAll('{prénom}', name))
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
 }
-for (const { skill, having, tried, accuracy } of factSkills) {
-  if (having('known').length === 0 && tried.length >= 20 && accuracy >= 0.9) {
-    workshop.push(
-      `${quote(skill.name)} : ${pct(accuracy)} de justes mais aucun fait par cœur ; ` +
-        `le seuil de ${skill.facts!.seconds} s convient-il à la saisie sur la tablette ?`,
-    );
+
+/** A section: paragraphs, and `- ` lists. */
+function section(title: string): string {
+  const html: string[] = [];
+  let paragraph: string[] = [];
+  let items: string[] = [];
+  const flush = () => {
+    if (paragraph.length > 0) html.push(`<p>${inline(paragraph.join(' '))}</p>`);
+    if (items.length > 0)
+      html.push(`<ul>${items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>`);
+    paragraph = [];
+    items = [];
+  };
+  for (const raw of sections.get(title) ?? []) {
+    const line = raw.trim();
+    if (!line) flush();
+    else if (line.startsWith('- ')) {
+      if (paragraph.length > 0) flush();
+      items.push(line.slice(2));
+    } else if (items.length > 0 && raw.startsWith('  ')) items[items.length - 1] += ` ${line}`;
+    else {
+      if (items.length > 0) flush();
+      paragraph.push(line);
+    }
   }
+  flush();
+  return html.join('');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -603,10 +569,12 @@ function plumeImage(pose: string): string {
     : '';
 }
 
-function plume(pose: string, lines: readonly string[]): string {
-  return `<div class="plume">${plumeImage(pose)}<div class="bubble">${lines
-    .map((line) => `<p>${line}</p>`)
-    .join('')}</div></div>`;
+/** Plume and her bubble, with a section of the analysis; nothing when the section is empty. */
+function plume(pose: string, title: string): string {
+  const words = section(title);
+  return words
+    ? `<div class="plume">${plumeImage(pose)}<div class="bubble">${words}</div></div>`
+    : '';
 }
 
 const LEAF = `<svg viewBox="0 0 24 24" class="leaf"><path d="M4 20c0-9 6-15 16-16-1 10-7 16-16 16z" fill="${COLORS.green}"/><path d="M4 20 15 9" stroke="#2f6e27" stroke-width="1.6"/></svg>`;
@@ -620,10 +588,10 @@ function page(title: string, body: string): string {
 
 function notionRow(skill: Skill): string {
   const p = progress.get(skill.id)!;
-  const d = diagnoses.get(skill.id)!;
+  const note = notes.get(skill.id);
   const stepKind = (level: number) => {
-    if (d.kind === 'acquired' || level < p.level) return 'done';
-    if (level === d.level) return 'wall';
+    if (isAcquired(p) || level < p.level) return 'done';
+    if (level === note?.level) return 'wall';
     return level === p.level ? 'current' : '';
   };
   const steps = Array.from(
@@ -632,15 +600,15 @@ function notionRow(skill: Skill): string {
   ).join('');
   const answers = p.recent.map((a) => `<i class="${a.right ? 'right' : 'wrong'}"></i>`).join('');
   const sample =
-    d.level !== undefined
-      ? `<span class="example">Exemple : ${esc(example(skill, d.level))}</span>`
+    note?.level !== undefined
+      ? `<span class="example">Exemple du niveau ${note.level + 1} : ${esc(example(skill, note.level))}</span>`
       : '';
   return `<div class="notion">
     <div class="name">${esc(skill.name)}</div>
     <div class="steps">${steps}</div>
     <div class="answers">${answers}</div>
-    <div class="tag ${d.kind}">${KIND_LABELS[d.kind]}</div>
-    <div class="text">${esc(d.text)} ${sample}</div>
+    <div class="tag ${note?.kind ?? ''}">${note?.kind ? esc(note.label) : ''}</div>
+    ${note ? `<div class="text">${inline(note.text)} ${sample}</div>` : ''}
   </div>`;
 }
 
@@ -750,13 +718,13 @@ const coverPage = page(
     <figcaption>${esc(biome.name)} · palier ${stage} (${esc(biome.stageNames[stage])}) · ${placed} éléments sur ${MAX_ELEMENTS}
     · ${plural(data.painting.animals.length, 'animal', 'animaux')} · ${plural(data.painting.seasons.length, 'saison')}
     · ${data.leaves} feuilles et ${plural(data.seeds, 'graine dorée', 'graines dorées')} en réserve</figcaption></figure>
-  ${plume('pose-cheer', cover)}
+  ${plume('pose-cheer', 'Accueil')}
   <div class="tiles">${tiles.map(([value, label]) => `<div><b>${value}</b><span>${label}</span></div>`).join('')}</div>`,
 );
 
 const rhythmPage = page(
   'Le rythme',
-  `${plume('three-quarter', rhythmSays)}
+  `${plume('three-quarter', 'Rythme')}
   <h3>Minutes de jeu par jour, et réussite des sentiers</h3>${dayChart()}
   <p class="legend"><i style="background:${COLORS.green}"></i>sentiers <i style="background:${COLORS.gold}"></i>rafales
     <i style="background:${COLORS.blue}"></i>défis <i class="dot"></i>réussite des sentiers du jour
@@ -776,7 +744,7 @@ const notionsPages = chunks.map((chunk, i) =>
     i === 0 ? 'Les notions' : 'Les notions (suite)',
     (i > 0
       ? ''
-      : `${plume('pose-tilt', notionSays)}
+      : `${plume('pose-tilt', 'Notions')}
   <div class="overview">${donut()}<div>
     <p class="legend"><i style="background:${COLORS.green}"></i>acquises (${acquired.length})
       <i style="background:${COLORS.gold}"></i>en cours (${learning.length})
@@ -793,7 +761,7 @@ const notionsPages = chunks.map((chunk, i) =>
 
 const factsPage = page(
   'Par cœur et défis',
-  `${plume('front', factSays)}
+  `${plume('front', 'Par cœur')}
   <div class="facts">${factSkills
     .filter((f) => f.tried.length >= 10)
     .slice(0, 4)
@@ -819,9 +787,9 @@ const factsPage = page(
 
 const lessonsPage = page(
   'Les astuces et mes conseils',
-  `${plume('pose-blink', lessonSays)}
+  `${plume('pose-blink', 'Astuces')}
   <table class="lessons"><tbody>${opened
-    .filter((skill) => lessonsOf(skill).length > 0 || blocked.includes(skill))
+    .filter((skill) => lessonsOf(skill).length > 0 || learning.includes(skill))
     .map((skill) => {
       const own = lessonsOf(skill);
       const cells = own.length
@@ -835,8 +803,8 @@ const lessonsPage = page(
       return `<tr><td>${esc(skill.name)}</td><td>${cells}</td></tr>`;
     })
     .join('')}</tbody></table>
-  <div class="advice"><h3>Ce que je vous conseille</h3><ul>${advice.map((a) => `<li>${a}</li>`).join('')}</ul></div>
-  ${workshop.length ? `<div class="workshop"><h3>Notes pour l’atelier (le jeu lui-même)</h3><ul>${workshop.map((w) => `<li>${esc(w).replace(/`([^`]+)`/g, '<code>$1</code>')}</li>`).join('')}</ul></div>` : ''}`,
+  ${sections.has('Conseils') ? `<div class="advice"><h3>Ce que je vous conseille</h3>${section('Conseils')}</div>` : ''}
+  ${sections.has('Atelier') ? `<div class="workshop"><h3>Notes pour l’atelier (le jeu lui-même)</h3>${section('Atelier')}</div>` : ''}`,
 );
 
 const css = `
