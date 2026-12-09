@@ -8,6 +8,27 @@ export function sunDirection(ambience: Ambience, target = new THREE.Vector3()): 
   return target.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
 }
 
+/** Share of the sun on a surface that turns every way, like a falling leaf. */
+const SUN_SHARE = 0.5;
+
+/**
+ * Light of the night on a surface that turns every way, as a share of the day's (#223): the
+ * unlit effects (`nightLight`) dim and turn blue as much as the lit scenery.
+ */
+export function nightLightOf(
+  night: Ambience,
+  day: Ambience,
+  target = new THREE.Color(),
+): THREE.Color {
+  const light = (a: Ambience) =>
+    new THREE.Color(a.hemisphere.sky)
+      .lerp(new THREE.Color(a.hemisphere.ground), 0.5)
+      .multiplyScalar(a.hemisphere.intensity)
+      .add(new THREE.Color(a.sun.color).multiplyScalar(a.sun.intensity * SUN_SHARE));
+  const [n, d] = [light(night), light(day)];
+  return target.setRGB(n.r / d.r, n.g / d.g, n.b / d.b);
+}
+
 /** Hemisphere light and one sun with soft shadows limited to the diorama. */
 export class Lighting {
   readonly hemisphere: THREE.HemisphereLight;

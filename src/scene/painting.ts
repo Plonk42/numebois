@@ -24,9 +24,10 @@ import {
   type AnimalState,
   type HerdMember,
 } from './render/ambient-life';
-import { Lighting, sunDirection } from './render/lighting';
+import { Lighting, nightLightOf, sunDirection } from './render/lighting';
 import {
   createMaterials,
+  nightLight,
   nightVeil,
   paletteColor,
   veiled,
@@ -268,13 +269,9 @@ export class Painting {
     quality: QualitySettings,
   ) {
     const { seed, season } = description;
-    const ambience = ambienceFor(
-      description.stage,
-      season,
-      BIOMES[description.biome],
-      description.night === 'shown',
-      description.rares,
-    );
+    const ambienceAt = (night: boolean) =>
+      ambienceFor(description.stage, season, BIOMES[description.biome], night, description.rares);
+    const ambience = ambienceAt(description.night === 'shown');
     this.ambience = ambience;
     const composition = composeScene(description, assets, ambience, quality);
     const { terrain, ground, water, planting, population } = composition;
@@ -285,6 +282,8 @@ export class Painting {
     materials.waterUniforms.uWave.value = quality.waterWaves ? 1 : 0;
     materials.waterUniforms.uSparkle.value = ambience.sparkle;
     nightVeil.value = ambience.veil;
+    if (ambience.night) nightLightOf(ambience, ambienceAt(false), nightLight.value);
+    else nightLight.value.setRGB(1, 1, 1);
     if (ambience.night) {
       materials.windowGlow.value.copy(WINDOW_GLOW);
       this.lamps = new Lamps(LAMP_COLOR);
