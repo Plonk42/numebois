@@ -381,7 +381,7 @@ describe('animals', () => {
     expect(runs / animals).toBeGreaterThan(0.6);
   });
 
-  it('sleep at night where their day starts, but the wolves, and get up when touched (#119)', () => {
+  it('sleep at night at a stop of their day, but the wolves, and get up when touched (#119)', () => {
     const terrain = createClearing(7, LAST_STAGE);
     const animals = demoAnimals('clearing', LAST_STAGE);
     expect(animals).toContain('Wolf');
@@ -395,13 +395,15 @@ describe('animals', () => {
         return;
       }
       expect(member.asleep, member.name).toBe(true);
-      const home = day[i].legs[0].path[0];
+      const stops = day[i].legs.filter((l) => l.path.length === 1).map((l) => l.path[0]);
+      const bed = member.legs[0].path[0];
+      expect(stops.some((s) => s.x === bed.x && s.z === bed.z)).toBe(true);
       for (let t = 0; t < 60; t += 0.7) {
         animalState(member, t, state);
         expect(state.clip).toBe('sleep');
         // Never a blend towards the rest pose, standing, as the breath starts again.
         expect(state.blend).toBe(1);
-        expect([state.x, state.z]).toEqual([home.x, home.z]);
+        expect([state.x, state.z]).toEqual([bed.x, bed.z]);
       }
     });
     // Touched, it gets up, looks at the child and lies down again, without a step.
@@ -420,6 +422,39 @@ describe('animals', () => {
     expect([up.x, up.z]).toEqual([lying.x, lying.z]);
     herd.update(3 + length + 0.1);
     expect(herd.spots()[i]).toEqual(lying);
+  });
+
+  it('lie on the ground, along its slope, in every décor (#222)', () => {
+    let tilted = 0;
+    for (const biome of BIOME_IDS) {
+      for (const seed of [1, 2, 3, 4, 5, 6]) {
+        const terrain = BIOMES[biome].terrain(seed, LAST_STAGE, []);
+        for (const m of planHerd(terrain, demoAnimals(biome, LAST_STAGE), seed, true)) {
+          if (!m.asleep) continue;
+          const info = ANIMALS[m.name];
+          const length = (info.max[2] - info.min[2]) * m.scale;
+          const height = (info.max[1] - info.min[1]) * m.scale;
+          const { path, yaw } = m.legs[0];
+          const [fx, fz] = [Math.sin(yaw), Math.cos(yaw)];
+          const [up, left] = [-Math.tan(m.tilt.pitch), Math.tan(m.tilt.roll)];
+          if (Math.abs(up) + Math.abs(left) > 0.02) tilted++;
+          // Under the body, from the hind quarters to the head, flank to flank.
+          for (let u = -0.4; u <= 0.4; u += 0.1) {
+            for (const v of [-0.15, 0, 0.15]) {
+              const [a, b] = [u * length, v * length];
+              const x = path[0].x + fx * a + fz * b;
+              const z = path[0].z + fz * a - fx * b;
+              const ground = terrain.surfaceAt(x, z)?.y ?? path[0].y;
+              const body = path[0].y + up * a + left * b;
+              expect(Math.abs(ground - body) / height, `${biome} ${seed} ${m.name}`).toBeLessThan(
+                0.08,
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(tilted).toBeGreaterThan(0);
   });
 });
 

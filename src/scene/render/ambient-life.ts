@@ -55,6 +55,16 @@ const LYING = 0.5;
  */
 const SIDEWAYS = -Math.PI / 2 + 0.3;
 const TURNED = 0.4;
+/**
+ * Lying, it rests on the slope under its body (#222), up to the steepest open ground where an
+ * animal lives (`openGround`); its body spans LIE_ALONG and LIE_ACROSS of its length each way.
+ */
+const STEEPEST_LIE = 0.3;
+const LIE_ALONG = 0.4;
+const LIE_ACROSS = 0.15;
+/** Farthest the ground may stray from a lying body, as a share of the standing height. */
+const LIE_MISFIT = 0.05;
+const LEVEL = { pitch: 0, roll: 0 };
 /** Radii of the loop tried, as shares of the body length, largest first. */
 const RUN_RADII = [1, 0.75, 0.55];
 /** Where the loop may lie, from the side of the camera round to behind the animal. */
@@ -120,6 +130,8 @@ export interface HerdMember {
   phase: number;
   /** Asleep all night where its day starts. */
   asleep: boolean;
+  /** Nose up or down, and rolled (Euler order YXZ): lying, its body follows the ground. */
+  tilt: { pitch: number; roll: number };
 }
 
 function wraps(a: number): number {
@@ -149,24 +161,84 @@ export function planHerd(
       name === 'Wolf' && n === 0 && terrain.perch
         ? planOnPerch(terrain, terrain.perch, rng)
         : planMember(terrain, rng, name, homes);
-    if (member) members.push(night && name !== 'Wolf' ? asleep(member, rng) : member);
+    if (member) members.push(night && name !== 'Wolf' ? asleep(terrain, member, rng) : member);
   }
   return members;
 }
 
-/** Lying where its day starts, breathing slowly. */
-function asleep(member: HerdMember, rng: Rng): HerdMember {
+/** Lying at the first stop of its day where the ground is even under its body, breathing slowly. */
+function asleep(terrain: Terrain, member: HerdMember, rng: Rng): HerdMember {
   const yaw = SIDEWAYS + rng.range(-TURNED, TURNED);
-  const breath = ANIMALS[member.name].clips.sleep;
+  const info = ANIMALS[member.name];
+  const breath = info.clips.sleep;
+  const { length } = sizeOf(terrain, member.name);
+  const even = LIE_MISFIT * (info.max[1] - info.min[1]) * member.scale;
+  const stops = [...new Set(member.legs.filter((l) => l.path.length === 1).map((l) => l.path[0]))];
+  let at = stops[0];
+  let lie = lieOn(terrain, at, yaw, length);
+  for (const stop of stops.slice(1)) {
+    if (lie.misfit <= even) break;
+    const other = lieOn(terrain, stop, yaw, length);
+    if (other.misfit < lie.misfit) [at, lie] = [stop, other];
+  }
   const leg: Leg = {
     clip: 'sleep',
     start: 0,
     end: breath,
-    path: [member.legs[0].path[0]],
+    path: [{ x: at.x, y: lie.y, z: at.z }],
     yaw,
     previousYaw: yaw,
   };
-  return { ...member, legs: [leg], period: breath, phase: rng.range(0, breath), asleep: true };
+  return {
+    ...member,
+    legs: [leg],
+    period: breath,
+    phase: rng.range(0, breath),
+    asleep: true,
+    tilt: { pitch: lie.pitch, roll: lie.roll },
+  };
+}
+
+/**
+ * The ground under a body lying at `at` with heading `yaw`: the plane closest to it on a grid
+ * over the body, its height under the middle, the angles that lay the body on it, and the
+ * farthest the ground strays from it (a step, a bank).
+ */
+function lieOn(
+  terrain: Terrain,
+  at: Point,
+  yaw: number,
+  length: number,
+): { y: number; pitch: number; roll: number; misfit: number } {
+  const along = LIE_ALONG * length;
+  const across = LIE_ACROSS * length;
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  const grid: [number, number, number][] = [];
+  let sum = 0;
+  let rise = 0;
+  let side = 0;
+  for (const u of [-1, 0, 1]) {
+    for (const v of [-1, 0, 1]) {
+      // Forward is (fx, fz), the body's left (local +x) is (fz, -fx).
+      const x = at.x + fx * along * u + fz * across * v;
+      const z = at.z + fz * along * u - fx * across * v;
+      const y = terrain.surfaceAt(x, z)?.y ?? at.y;
+      grid.push([u, v, y]);
+      sum += y;
+      rise += u * y;
+      side += v * y;
+    }
+  }
+  const slope = (s: number) => Math.max(-STEEPEST_LIE, Math.min(STEEPEST_LIE, s));
+  // Six points of the grid on each side of the middle line.
+  const up = slope(rise / 6 / along);
+  const left = slope(side / 6 / across);
+  const y = sum / 9;
+  const misfit = Math.max(
+    ...grid.map(([u, v, g]) => Math.abs(g - (y + up * along * u + left * across * v))),
+  );
+  return { y, pitch: -Math.atan(up), roll: Math.atan(left), misfit };
 }
 
 function sizeOf(terrain: Terrain, name: AnimalName): { scale: number; length: number } {
@@ -197,6 +269,7 @@ function planOnPerch(terrain: Terrain, perch: NonNullable<Terrain['perch']>, rng
     name: 'Wolf',
     scale,
     asleep: false,
+    tilt: LEVEL,
     ...schedule(rng, 'Wolf', stops, paths, length, still, gaze),
   };
 }
@@ -327,6 +400,7 @@ function planMember(
       name,
       scale,
       asleep: false,
+      tilt: LEVEL,
       ...schedule(rng, name, stops, paths, length, still, gaze),
     };
   }
@@ -345,7 +419,7 @@ function schedule(
   length: number,
   still: () => readonly AnimalClip[],
   gaze?: number,
-): Omit<HerdMember, 'name' | 'scale' | 'asleep'> {
+): Omit<HerdMember, 'name' | 'scale' | 'asleep' | 'tilt'> {
   const clips = ANIMALS[name].clips;
   const speed = (STRIDE * length) / clips.walk;
   const legs: Leg[] = [];
@@ -833,11 +907,11 @@ export class Herd {
       body.object.position.set(s.x, s.y, s.z);
       if (r) {
         if (r.rocket) this.poseRocket(entry, r, r.rocket, time, s);
-        else if (r.wakes) this.poseWaking(body, r, time - r.start, s);
+        else if (r.wakes) this.poseWaking(body, member.tilt, r, time - r.start, s);
         else this.poseReaction(body, r, time - r.start, s);
         continue;
       }
-      body.object.rotation.set(0, s.yaw, 0);
+      body.object.rotation.set(member.tilt.pitch, s.yaw, member.tilt.roll);
       body.pose(s.clip, s.clipTime, s.blend);
       if (s.fading) body.pose(s.fading, s.fadingTime, 1 - s.blend);
       body.apply();
@@ -924,11 +998,21 @@ export class Herd {
   }
 
   /** Up from its sleep, a look at the child, and down again: the blend of the clips does it. */
-  private poseWaking(body: AnimalBody, r: Reaction, local: number, s: AnimalState): void {
+  private poseWaking(
+    body: AnimalBody,
+    tilt: HerdMember['tilt'],
+    r: Reaction,
+    local: number,
+    s: AnimalState,
+  ): void {
     const left = r.length - local;
     const up = smooth(clamp01(Math.min(local, left) / RISE));
     const facing = smooth(clamp01((Math.min(local, left) - RISE) / TURN_TO));
-    body.object.rotation.y = s.yaw + wraps(r.yaw - s.yaw) * facing;
+    body.object.rotation.set(
+      tilt.pitch * (1 - up),
+      s.yaw + wraps(r.yaw - s.yaw) * facing,
+      tilt.roll * (1 - up),
+    );
     body.pose('sleep', s.clipTime, 1 - up);
     body.pose('idle', local, up);
     body.apply();

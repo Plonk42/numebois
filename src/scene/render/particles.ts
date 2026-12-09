@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Rng } from '../../core/rng';
 import { WRITE_BACK, WRITE_DELAY, WRITE_FLY, WRITE_HOLD, WRITE_SECONDS } from './firefly-writing';
+import { MOONLIT, nightLight, nightVeil } from './materials';
 
 /** Fog and output for the unlit effect shaders, matching the scene fog. */
 export const FOG_PARS = /* glsl */ `
@@ -363,11 +364,14 @@ void main() {
 }
 `;
 
+// Unlit, they take the moonlight as the lit materials do (#223): `nightLight`, then the veil.
 const FLAT_FRAGMENT = /* glsl */ `
 ${FOG_PARS}
+${MOONLIT}
+uniform vec3 uNightLight;
 varying vec3 vColor;
 void main() {
-  gl_FragColor = vec4(withFog(vColor), 1.0);
+  gl_FragColor = vec4(withFog(moonlit(vColor * uNightLight)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -390,6 +394,10 @@ export function fogUniforms(): FogUniforms {
     uFogNear: { value: 1 },
     uFogFar: { value: 1000 },
   };
+}
+
+function flatUniforms() {
+  return { ...fogUniforms(), uNightVeil: nightVeil, uNightLight: nightLight };
 }
 
 /** Butterflies and simple birds: two flapping wings, animated in the vertex shader. */
@@ -428,7 +436,7 @@ export class Flappers {
       vertexShader: FLAP_VERTEX,
       fragmentShader: FLAT_FRAGMENT,
       side: THREE.DoubleSide,
-      uniforms: { uTime: shared.uTime, ...fogUniforms() },
+      uniforms: { uTime: shared.uTime, ...flatUniforms() },
     });
     this.mesh = new THREE.Mesh(geometry, this.material);
     this.mesh.frustumCulled = false;
@@ -545,7 +553,7 @@ export class Leaves {
         uWindDir: shared.uWindDir,
         uBurstOrigin: { value: new THREE.Vector3() },
         uBurstTime: { value: -100 },
-        ...fogUniforms(),
+        ...flatUniforms(),
       },
     });
     this.mesh = new THREE.Mesh(geometry, this.material);
@@ -614,7 +622,7 @@ export class Foam {
     this.material = new THREE.ShaderMaterial({
       vertexShader: FOAM_VERTEX,
       fragmentShader: FLAT_FRAGMENT,
-      uniforms: { uTime: shared.uTime, ...fogUniforms() },
+      uniforms: { uTime: shared.uTime, ...flatUniforms() },
     });
     this.mesh = new THREE.Mesh(geometry, this.material);
     this.mesh.frustumCulled = false;
@@ -690,7 +698,7 @@ export class Smoke {
     this.material = new THREE.ShaderMaterial({
       vertexShader: SMOKE_VERTEX,
       fragmentShader: FLAT_FRAGMENT,
-      uniforms: { uTime: shared.uTime, uSize: { value: 1 }, ...fogUniforms() },
+      uniforms: { uTime: shared.uTime, uSize: { value: 1 }, ...flatUniforms() },
     });
     this.mesh = new THREE.Mesh(geometry, this.material);
     this.mesh.frustumCulled = false;

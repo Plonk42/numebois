@@ -57,13 +57,24 @@ function patch<T extends THREE.Material>(material: T, p: Patch): T {
 /** Night veil (#85): share of the lit colours turned to a moonlit blue grey; set by the painting. */
 export const nightVeil = { value: 0 };
 
+/**
+ * Light on the unlit effects (falling leaves, foam, smoke) at night, as a share of the day's,
+ * before the veil (#223): white by day; set by the painting.
+ */
+export const nightLight = { value: new THREE.Color(1, 1, 1) };
+
+/** The colour under the night veil, shared by the lit materials and the unlit effects (#223). */
+export const MOONLIT = /* glsl */ `
+uniform float uNightVeil;
+vec3 moonlit(vec3 color) {
+  float grey = dot(color, vec3(0.3, 0.59, 0.11));
+  return mix(color, grey * vec3(0.68, 0.84, 1.32), uNightVeil);
+}
+`;
+
 // Light given off (windows) keeps its colour under the veil.
 const NIGHT_VEIL = /* glsl */ `
-{
-  vec3 reflected = outgoingLight - totalEmissiveRadiance;
-  float grey = dot(reflected, vec3(0.3, 0.59, 0.11));
-  outgoingLight = mix(reflected, grey * vec3(0.68, 0.84, 1.32), uNightVeil) + totalEmissiveRadiance;
-}
+outgoingLight = moonlit(outgoingLight - totalEmissiveRadiance) + totalEmissiveRadiance;
 #include <opaque_fragment>
 `;
 
@@ -75,7 +86,7 @@ export function veiled<T extends THREE.Material>(material: T): T {
     before(shader, renderer);
     shader.uniforms.uNightVeil = nightVeil;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uNightVeil;')
+      .replace('#include <common>', `#include <common>\n${MOONLIT}`)
       .replace('#include <opaque_fragment>', NIGHT_VEIL);
   };
   material.customProgramCacheKey = () => `${key()}|veil`;
