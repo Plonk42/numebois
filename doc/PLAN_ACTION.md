@@ -448,6 +448,7 @@ Chaque jalon est livré en ligne et jouable. Les jalons GitHub portent les même
 - **« Suivre la classe »** (permanent, jamais fermé, décision du propriétaire, 2026-11-26, à l'essai) : les écarts relevés sur les fiches de la classe (skill `classwork-check`) quand aucun jalon ouvert ne les prévoit ; chaque série de photos a son ticket parent (#165 pour le 26/11), fermé avant la série suivante. Un jalon fini n'est jamais rouvert.
 - **M7 « Calcul mental du CE2 »** (phase 5f). Terminé le 2026-11-30.
 - **M8 « Problèmes du CE2 »** (5g, après M6), **M9 « Tableaux, diagrammes et mesures »** (5h), **M10 « Géométrie plane et symétrie »** (5i), **M11 « Les solides »** (5j) : ce qui reste du programme CE2 (revue du 2026-11-27, acceptée par le propriétaire), dans cet ordre, après M5.
+- **« Fiches à imprimer »** (sans numéro, ouvert le 2026-12-10, demande du propriétaire après le bilan PDF) : des fiches papier tirées des mêmes générateurs et niveaux que le jeu, avec leur corrigé, imprimées depuis l'espace parent, pour les notions qui se travaillent mieux au crayon (#231 socle, puis opérations posées #232, règle #233, figures #234, problèmes #235, fiches conseillées #236, nombres en lettres #237). Décisions ouvertes dans #231 : impression depuis la tablette, aucun effet dans le jeu.
 - Ensuite : notions à la demande, selon la recette.
 
 ## Phase 0 : socle et déploiement
