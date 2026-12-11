@@ -54,6 +54,10 @@ interface Props {
   onRequests(requests: Requests): void;
   notebookChoices: readonly NotebookChoice[];
   onNotebookChoices(choices: NotebookChoice[]): void;
+  /** The parent's trial (#219): everything plays, nothing is written until the way back. */
+  trial: boolean;
+  onTrial(): void;
+  onLeaveTrial(): void;
   onClose(): void;
 }
 
@@ -86,6 +90,9 @@ export function ParentMenu({
   onRequests,
   notebookChoices,
   onNotebookChoices,
+  trial,
+  onTrial,
+  onLeaveTrial,
   onClose,
 }: Props) {
   const [tab, setTab] = useState<Tab>(problem ? 'settings' : 'progress');
@@ -142,6 +149,12 @@ export function ParentMenu({
           ))}
         </div>
       </header>
+      {trial && (
+        <p class="message trial">
+          Essai : rien n’est enregistré, ni ses progrès, ni ses achats, ni ces réglages. « Revenir à
+          sa partie » la retrouve telle qu’elle était.
+        </p>
+      )}
       <div class="content">
         {tab === 'progress' && <Progress session={session} day={day} />}
         {tab === 'notions' && <Notions session={session} onSettings={onSettings} />}
@@ -265,9 +278,11 @@ export function ParentMenu({
               <button type="button" onClick={download}>
                 Exporter la sauvegarde
               </button>
-              <button type="button" onClick={upload}>
-                Importer une sauvegarde
-              </button>
+              {!trial && (
+                <button type="button" onClick={upload}>
+                  Importer une sauvegarde
+                </button>
+              )}
             </div>
             {message && <p class="message">{message}</p>}
             {/* Measured on the tablet to calibrate the viewport of the UI tests. */}
@@ -280,9 +295,20 @@ export function ParentMenu({
           </div>
         )}
       </div>
-      <button type="button" class="close" onPointerDown={onClose}>
-        Fermer
-      </button>
+      <footer class="choices">
+        {trial ? (
+          <button type="button" class="trial" onClick={onLeaveTrial}>
+            Revenir à sa partie
+          </button>
+        ) : (
+          <button type="button" class="trial" onClick={onTrial}>
+            Essayer sans rien enregistrer
+          </button>
+        )}
+        <button type="button" class="close" onPointerDown={onClose}>
+          Fermer
+        </button>
+      </footer>
     </section>
   );
 }

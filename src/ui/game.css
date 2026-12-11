@@ -868,6 +868,38 @@
   flex: none;
   background: #f3ecdb;
 }
+#parent-menu footer {
+  flex: none;
+}
+#parent-menu footer .trial {
+  background: #ffe2c4;
+}
+#parent-menu footer .close {
+  flex: 1;
+}
+
+/* The parent's trial (#219): a frame over everything, its name hanging from the top, untouchable. */
+#trial {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 5px #b8591a;
+}
+#trial p {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 1px 16px 4px;
+  border-radius: 0 0 12px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fff;
+  background: #b8591a;
+}
 #parent-menu header {
   display: flex;
   align-items: center;

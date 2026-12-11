@@ -43,6 +43,7 @@ import {
 } from '../save/album';
 import type { NotebookChoice, Recommended } from '../save/parent';
 import { serializeSave, type PaintingJournal, type ParsedSave } from '../save/save';
+import { inTrial, startTrial } from '../save/store';
 import type { AnimalName } from '../scene/animal-catalog';
 import { BIOMES, nextBiomes } from '../scene/biomes';
 import {
@@ -87,6 +88,7 @@ import { ANIMAL_LABELS, Shop, ShopHint } from './shop';
 import { Slate, type SlateHint } from './slate';
 import { Spots, type SpotsForest } from './spots';
 import { TrailPath } from './trail-path';
+import { TrialBanner } from './trial';
 import { Widget } from './widgets';
 import './album.css';
 import './game.css';
@@ -377,6 +379,7 @@ function Game(props: Props) {
   /** « Bonjour, Prénom ! » shows a moment when the game opens, once the landscape is there. */
   const [greeting, setGreeting] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [trial, setTrial] = useState(inTrial);
   const [length, setLength] = useState<TrailLength>(session.length);
   const [art, setArt] = useState<TrailArt | null>(null);
   const [spots, setSpots] = useState<readonly number[]>([]);
@@ -1488,9 +1491,17 @@ function Game(props: Props) {
           onRequests={setRequests}
           notebookChoices={notebookChoices}
           onNotebookChoices={setNotebookChoices}
+          trial={trial}
+          onTrial={() => {
+            startTrial();
+            setTrial(true);
+          }}
+          // The trial wrote nothing: the game starts again on the save and the Album as they were.
+          onLeaveTrial={() => window.location.reload()}
           onClose={() => setMenu(false)}
         />
       )}
+      {trial && <TrialBanner />}
       {FINALE_PHASES.has(phase) || browsing ? null : onTrail ? (
         <Slate
           away={away}

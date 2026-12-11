@@ -47,6 +47,19 @@ function read(key: string): Promise<string | undefined> {
 }
 
 let writing: Promise<unknown> = Promise.resolve();
+let trial = false;
+
+/**
+ * The parent's trial (#219): from now on nothing is written, neither the save nor the Album, until
+ * the page reloads on them as they were.
+ */
+export function startTrial(): void {
+  trial = true;
+}
+
+export function inTrial(): boolean {
+  return trial;
+}
 
 /** Writes one after the other, so the last save always wins. */
 export function writeSave(json: string): Promise<void> {
@@ -58,6 +71,7 @@ export function writeAlbum(json: string): Promise<void> {
 }
 
 function write(key: string, json: string, keep = false): Promise<void> {
+  if (trial) return Promise.resolve();
   const next = writing
     .catch(() => undefined)
     .then(() => run('readwrite', (store) => (keep ? store.add(json, key) : store.put(json, key))))

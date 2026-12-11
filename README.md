@@ -210,6 +210,10 @@ Les devoirs de la semaine se règlent ici, sans rien programmer. Pour l'enfant, 
 - **Exporter la sauvegarde / Importer une sauvegarde** : voir ci-dessous.
 - L'**écran vu par le jeu** et la **version** installée, utiles si quelque chose ne va pas.
 
+### Essayer sans rien enregistrer
+
+En bas de l'espace parent, **Essayer sans rien enregistrer** permet de jouer à la place de l'enfant, sur sa partie (son prochain sentier, sa boutique, ses rafales), et d'essayer les réglages (notions en focus, devoirs…) sans rien changer à sa sauvegarde ni à son Album. Un cadre orange entoure alors l'écran, avec « Essai : rien n'est enregistré » en haut. Pour finir, rouvrir l'espace parent (10 appuis sur la réserve, même pendant une question) : **Revenir à sa partie** la retrouve telle qu'elle était, et tout ce qui a été fait pendant l'essai disparaît. Relancer l'application revient aussi à sa partie.
+
 ## Sauvegarde et vie privée
 
 - **Tout reste sur la tablette.** La progression, la réserve, le paysage, l'Album et les réglages sont gardés dans le navigateur de la tablette. Il n'y a ni compte, ni publicité, ni envoi de données : le jeu ne fait que télécharger ses propres fichiers (modèles 3D, sons) au premier lancement.
