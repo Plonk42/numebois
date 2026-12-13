@@ -212,7 +212,7 @@ function SkillRow({
               key={mode}
               type="button"
               aria-pressed={setting.mode === mode}
-              onPointerDown={() => onChange({ mode })}
+              onClick={() => onChange({ mode })}
             >
               {MODE_LABELS[mode]}
             </button>
@@ -260,7 +260,7 @@ function Stepper({
         type="button"
         aria-label={`${label} : moins`}
         disabled={value === 0}
-        onPointerDown={() => onStep(value - 1)}
+        onClick={() => onStep(value - 1)}
       >
         −
       </button>
@@ -269,7 +269,7 @@ function Stepper({
         type="button"
         aria-label={`${label} : plus`}
         disabled={value === top}
-        onPointerDown={() => onStep(value + 1)}
+        onClick={() => onStep(value + 1)}
       >
         +
       </button>
@@ -310,7 +310,7 @@ export function Notions({ session, onSettings }: SettingsProps) {
                         aria-pressed={domain.skills.every(
                           (skill) => settingOf(settings, skill).mode === mode,
                         )}
-                        onPointerDown={() => change(domain.skills, { mode })}
+                        onClick={() => change(domain.skills, { mode })}
                       >
                         {MODE_LABELS[mode]}
                       </button>
@@ -357,7 +357,7 @@ function RecommendedDrill({
         <button
           type="button"
           aria-pressed={recommended === null}
-          onPointerDown={() => onRecommended(null)}
+          onClick={() => onRecommended(null)}
         >
           Aucune
         </button>
@@ -372,7 +372,7 @@ function RecommendedDrill({
                   <button
                     type="button"
                     aria-pressed={isRecommended(skill.id)}
-                    onPointerDown={() => onRecommended({ skill: skill.id })}
+                    onClick={() => onRecommended({ skill: skill.id })}
                   >
                     Tout
                   </button>
@@ -381,7 +381,7 @@ function RecommendedDrill({
                       key={group.id}
                       type="button"
                       aria-pressed={isRecommended(skill.id, group.id)}
-                      onPointerDown={() => onRecommended({ skill: skill.id, group: group.id })}
+                      onClick={() => onRecommended({ skill: skill.id, group: group.id })}
                     >
                       {group.name}
                     </button>
@@ -471,7 +471,7 @@ export function Homework(props: HomeworkProps) {
                       type="button"
                       aria-label="Un jour de moins"
                       disabled={until === undefined || until <= day}
-                      onPointerDown={() => change(skill, { until: until! - 1 })}
+                      onClick={() => change(skill, { until: until! - 1 })}
                     >
                       −
                     </button>
@@ -481,14 +481,14 @@ export function Homework(props: HomeworkProps) {
                     <button
                       type="button"
                       aria-label="Un jour de plus"
-                      onPointerDown={() => change(skill, { until: (until ?? day - 1) + 1 })}
+                      onClick={() => change(skill, { until: (until ?? day - 1) + 1 })}
                     >
                       +
                     </button>
                   </div>
                 </td>
                 <td>
-                  <button type="button" onPointerDown={() => change(skill, { mode: 'auto' })}>
+                  <button type="button" onClick={() => change(skill, { mode: 'auto' })}>
                     Retirer
                   </button>
                 </td>
@@ -507,7 +507,7 @@ export function Homework(props: HomeworkProps) {
                 <button
                   key={skill.id}
                   type="button"
-                  onPointerDown={() => change(skill, { mode: 'focus', until: day + HOMEWORK_DAYS })}
+                  onClick={() => change(skill, { mode: 'focus', until: day + HOMEWORK_DAYS })}
                 >
                   {skill.name}
                 </button>
@@ -521,7 +521,7 @@ export function Homework(props: HomeworkProps) {
       <div class="lesson-asked">
         <span>{lessons.find((lesson) => lesson.id === requests.lesson)?.title ?? 'Aucune'}</span>
         {requests.lesson !== null && (
-          <button type="button" onPointerDown={() => ask({ lesson: null })}>
+          <button type="button" onClick={() => ask({ lesson: null })}>
             Retirer
           </button>
         )}
@@ -538,7 +538,7 @@ export function Homework(props: HomeworkProps) {
                     key={lesson.id}
                     type="button"
                     aria-pressed={requests.lesson === lesson.id}
-                    onPointerDown={() => ask({ lesson: lesson.id })}
+                    onClick={() => ask({ lesson: lesson.id })}
                   >
                     {lesson.title}
                   </button>
@@ -557,7 +557,7 @@ export function Homework(props: HomeworkProps) {
           <button
             type="button"
             aria-pressed={requests.challenge === null}
-            onPointerDown={() => ask({ challenge: null })}
+            onClick={() => ask({ challenge: null })}
           >
             Aucun
           </button>
@@ -566,7 +566,7 @@ export function Homework(props: HomeworkProps) {
               key={skill.id}
               type="button"
               aria-pressed={requests.challenge === skill.id}
-              onPointerDown={() => ask({ challenge: skill.id })}
+              onClick={() => ask({ challenge: skill.id })}
             >
               {skill.name}
             </button>
@@ -600,7 +600,7 @@ export function Homework(props: HomeworkProps) {
                         key={label}
                         type="button"
                         aria-pressed={shown === value}
-                        onPointerDown={() => choose(lesson.id, value)}
+                        onClick={() => choose(lesson.id, value)}
                       >
                         {label}
                       </button>

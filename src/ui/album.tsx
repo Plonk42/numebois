@@ -32,6 +32,7 @@ export function AlbumGrid({ entries, onVisit, onClose }: GridProps) {
   return (
     <section id="album" role="dialog" aria-label="Album">
       <p class="praise">Ton album</p>
+      {/* It scrolls: its pages open on `click`, a swipe opens nothing (#238). */}
       <ul class="pages">
         {entries
           .map((entry, i) => ({ entry, i }))
@@ -41,7 +42,7 @@ export function AlbumGrid({ entries, onVisit, onClose }: GridProps) {
               <button
                 type="button"
                 aria-label={`${BIOMES[entry.description.biome].name}, fini le ${dayLabel(entry.finished)}`}
-                onPointerDown={() => onVisit(entry)}
+                onClick={() => onVisit(entry)}
               >
                 <img src={entry.picture} alt="" />
                 <b>{BIOMES[entry.description.biome].name}</b>
@@ -86,7 +87,8 @@ export function AlbumPage({ entry, skills, onBack }: PageProps) {
         </>
       )}
       {facts > 0 && <p>Tu connais {plural(facts, 'calcul', 'calculs')} par cœur.</p>}
-      <button type="button" onPointerDown={onBack}>
+      {/* The card may scroll: `click`, as in the grid. */}
+      <button type="button" onClick={onBack}>
         Retour à l’album
       </button>
     </section>

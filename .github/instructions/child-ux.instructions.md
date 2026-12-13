@@ -27,7 +27,7 @@ applyTo: "src/ui/**, src/scene/**, src/domains/**/lessons/**, src/domains/**/pro
 
 ## Interactions sur tablette
 
-- Cibles tactiles de 56 px minimum. Réaction dès que le doigt touche (`pointerdown`), sans attendre le `click`.
+- Cibles tactiles de 56 px minimum. Réaction dès que le doigt touche (`pointerdown`), sans attendre le `click`. Exception : les boutons d'une liste qui défile (menu parent, Album, Carnet) réagissent au `click`, pour qu'un glissement qui fait défiler ne choisisse rien (#238, `tests/e2e/scroll.spec.ts`).
 - Zones à faire glisser (aiguilles, règle, repère) : `touch-action: none`, tolérance généreuse, aimantation aux valeurs utiles. Exception (propriétaire) : la règle n'a pas d'aimant de position, poser son 0 sur le bout fait partie de l'exercice (#213) ; seul son angle s'aimante au segment, et elle tourne à deux doigts (geste que l'enfant essaie d'instinct, comme dans le paysage) ou par son rond (#214).
 - Pavé numérique intégré : ne jamais ouvrir le clavier Android (pas d'`<input>` focalisable pour les réponses). Seule exception : la carte du prénom au lancement (`#naming`, #138), en haut de l'écran pour rester visible au-dessus du clavier.
 - Le prénom de l'enfant reste rare et hors des questions (bonjour d'ouverture, cartes de fin, grand final) : `named(texte, prénom)` (`src/core/name.ts`), et la même phrase sans lui quand il est vide.

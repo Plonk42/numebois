@@ -506,7 +506,7 @@ Dépend de 1.
 1. Carte question, pavé numérique dans le jeu (réaction dès que le doigt touche, touches clavier, jamais le clavier Android).
 2. Widgets `Keypad`, `Choice`, `FractionInput`, `TimeInput`.
 3. Réserve de feuilles et de graines dorées, retour immédiat (#22).
-4. Paysage seulement, cibles de 56 px minimum, `touch-action: none` sur les zones à faire glisser.
+4. Paysage seulement, cibles de 56 px minimum, `touch-action: none` sur les zones à faire glisser ; dans une liste qui défile (menu parent, Album, Carnet), les boutons réagissent au `click` : un glissement ne choisit rien (#238).
 5. Reprise de l'interface des exercices avant les nouvelles notions et les widgets larges : l'ardoise (#84, fait le 2026-11-23).
 
 ## Phase 3 : scène de jeu et tableaux

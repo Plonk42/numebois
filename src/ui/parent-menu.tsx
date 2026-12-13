@@ -155,6 +155,7 @@ export function ParentMenu({
           sa partie » la retrouve telle qu’elle était.
         </p>
       )}
+      {/* It scrolls: its buttons act on `click`, a swipe selects nothing (#238). */}
       <div class="content">
         {tab === 'progress' && <Progress session={session} day={day} />}
         {tab === 'notions' && <Notions session={session} onSettings={onSettings} />}
@@ -198,7 +199,7 @@ export function ParentMenu({
                   key={option}
                   type="button"
                   aria-pressed={length === option}
-                  onPointerDown={() => onLength(option)}
+                  onClick={() => onLength(option)}
                 >
                   {option === 'short' ? 'Court (6)' : 'Normal (10)'}
                 </button>
@@ -211,7 +212,7 @@ export function ParentMenu({
                   key={option}
                   type="button"
                   aria-pressed={automation === option}
-                  onPointerDown={() => {
+                  onClick={() => {
                     setAutomation(option);
                     onAutomation(option);
                   }}
@@ -227,7 +228,7 @@ export function ParentMenu({
                   key={String(option)}
                   type="button"
                   aria-pressed={long === option}
-                  onPointerDown={() => {
+                  onClick={() => {
                     setLong(option);
                     onLongChallenges(option);
                   }}
@@ -248,7 +249,7 @@ export function ParentMenu({
                   key={option}
                   type="button"
                   aria-pressed={chosen === option}
-                  onPointerDown={() => {
+                  onClick={() => {
                     onQuality(option);
                     setQuality(quality());
                   }}
@@ -264,7 +265,7 @@ export function ParentMenu({
                   key={String(option)}
                   type="button"
                   aria-pressed={frozen === option}
-                  onPointerDown={() => {
+                  onClick={() => {
                     setFrozen(option);
                     onFreeze(option);
                   }}

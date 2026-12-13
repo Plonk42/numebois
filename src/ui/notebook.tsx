@@ -33,13 +33,14 @@ export function Notebook({ pages, fresh, onOpen, onClose }: NotebookProps) {
   return (
     <section id="notebook" class="card" role="dialog" aria-label="Carnet">
       <p class="praise">Ton carnet</p>
+      {/* It scrolls: its pages open on `click`, a swipe opens nothing (#238). */}
       <ul class="pages">
         {[...pages].reverse().map((lesson) => (
           <li key={lesson.id}>
             <button
               type="button"
               class={lesson.id === fresh ? 'fresh' : ''}
-              onPointerDown={() => onOpen(lesson)}
+              onClick={() => onOpen(lesson)}
             >
               <b>{lesson.title}</b>
               {lesson.id === fresh && <span>Nouvelle page</span>}
