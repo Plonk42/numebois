@@ -55,17 +55,26 @@ export function generateShare(rng: Rng, level: number, context: ExerciseContext)
     per = rng.int(...settings.per);
   } while (groups * per > SHARE_MAX[level] || groups * per < 6);
   const total = groups * per;
+  // With the drawing, the statement points at it: « ces 6 fleurs », « les 3 bouquets » (#241).
+  const these = settings.figure ? 'ces ' : '';
+  const those = settings.figure ? 'les ' : '';
   const statement =
     ask === 'share'
-      ? `Partage ${total} ${item.many} dans ${groups} ${group.many}. Combien ${de(item.many)} dans chaque ${group.one}\u00a0?`
-      : `Range ${total} ${item.many}, ${per} par ${group.one}. Combien ${de(group.many)}\u00a0?`;
+      ? `Partage ${these}${total} ${item.many} dans ${those}${groups} ${group.many}. Combien ${de(item.many)} dans chaque ${group.one}\u00a0?`
+      : `Range ${these}${total} ${item.many}, ${per} par ${group.one}. Combien ${de(group.many)}\u00a0?`;
   return {
     skill: SHARE,
     level,
     instruction: ask === 'share' ? 'Partage en parts égales.' : 'Fais des groupes égaux.',
     statement,
     ...(settings.figure && {
-      figure: { kind: 'share', items: total, groups: ask === 'share' ? groups : 0 },
+      figure: {
+        kind: 'share',
+        items: total,
+        groups: ask === 'share' ? groups : 0,
+        item: item.one,
+        group: group.one,
+      },
     }),
     input: { kind: 'keypad', maxDigits: 2 },
     answer: String(ask === 'share' ? per : groups),

@@ -1221,10 +1221,10 @@
     transform: rotate(-90deg);
   }
 }
-/* Division (#175): tokens to share out, and the empty groups under them. */
+/* Division (#175): the things to share out, and the empty groups under them (#241). */
 .share {
   max-width: 100%;
-  max-height: 260px;
+  max-height: 330px;
 }
 /* Doubling (#180): a box per double, a jump « double » between two; the one to find dashed, like the answer box. */
 .bench > .work:has(.doubling) {
@@ -1262,6 +1262,13 @@
   font-weight: 700;
   text-anchor: middle;
   fill: #3c7fae;
+}
+/* The drawings of the decor (#241): a brown outline, unless the drawing says otherwise. */
+.share .art {
+  stroke: #5b3a1e;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
 .share .item {
   fill: #f0a64a;

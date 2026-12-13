@@ -80,7 +80,7 @@ const FIGURES: Figures = {
   ),
   money: ({ figure }) => <Purse cents={figure.cents} />,
   fraction: ({ figure }) => <FractionFigure wholes={figure.wholes} />,
-  share: ({ figure }) => <ShareFigure items={figure.items} groups={figure.groups} />,
+  share: ({ figure }) => <ShareFigure {...figure} />,
   doubling: ({ figure }) => <DoublingFigure values={figure.values} />,
   cut: ({ figure: { value, factor, products } }) => (
     <CutFigure value={value} factor={factor} products={products} />

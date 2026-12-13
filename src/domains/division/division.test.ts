@@ -31,6 +31,8 @@ describe('partager et grouper (#175)', () => {
               kind: 'share',
               items: e.total,
               groups: e.ask === 'share' ? e.groups : 0,
+              item: e.item.one,
+              group: e.group.one,
             });
           } else expect(e.figure).toBeUndefined();
         }

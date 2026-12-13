@@ -180,8 +180,11 @@ export type Figure =
   | { kind: 'money'; cents: readonly number[] }
   /** Wholes shared in equal parts (#61), side by side, or one under the other for strips. */
   | { kind: 'fraction'; wholes: readonly Whole[] }
-  /** Things to share out (#175): `items` in rows of 10, and `groups` empty groups to fill (0: none). */
-  | { kind: 'share'; items: number; groups: number }
+  /**
+   * Things to share out (#175): `items` in full rows, and `groups` empty groups to fill (0: none),
+   * drawn as the `item` and the `group` of the decor (#241, the words in the singular).
+   */
+  | { kind: 'share'; items: number; groups: number; item: string; group: string }
   /** A number doubled again and again (#180), from `values[0]`; `null` for a double to find. */
   | { kind: 'doubling'; values: readonly (number | null)[] }
   /**
