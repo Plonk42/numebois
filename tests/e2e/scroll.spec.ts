@@ -15,10 +15,10 @@ async function swipe(cdp: CDPSession, button: Locator) {
   const at = (dy: number, t: number) => ({ touchPoints: [{ x, y: y - dy }], timestamp: t });
   const start = Date.now() / 1000;
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...at(0, start) });
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 1; i <= 4; i++) {
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
-      ...at(i * 20, start + i * 0.05),
+      ...at(i * 50, start + i * 0.1),
     });
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...at(200, start + 1) });
@@ -47,7 +47,8 @@ async function loadFull(page: Page) {
     readFileSync(new URL('../fixtures/saves/schema-6.json', import.meta.url), 'utf8'),
   ) as { album: unknown[]; version: number };
   const notebook = DOMAINS.flatMap((domain) => domain.lessons ?? []).map((lesson) => lesson.id);
-  await page.goto('./?seed=3&name=');
+  // Low quality: each touch waits for a frame of the landscape, drawn on the CPU here.
+  await page.goto('./?seed=3&name=&quality=low');
   await page.evaluate(() => window.__numebois!.ready);
   await page.evaluate(
     ([saveJson, albumJson]) =>
@@ -73,6 +74,8 @@ async function loadFull(page: Page) {
 test('les listes qui défilent : un glissement sur un bouton fait défiler sans rien choisir, un appui agit (#238)', async ({
   page,
 }) => {
+  // About a minute on two CPU cores, as on CI: four lists, each touch waits for a frame.
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await loadFull(page);
