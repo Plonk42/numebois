@@ -75,28 +75,38 @@ test('les devoirs de la semaine : focus jusqu’à une date, astuce et défi au 
   await menu.getByRole('button', { name: 'Devoirs' }).click();
 
   // « Ajouter ou enlever 9, 11, 19, 28… » in focus for a week, one more day; an astuce, a challenge.
-  await menu.getByText('Ajouter une notion en focus, pour une semaine').click();
+  await menu.getByRole('button', { name: '+ Ajouter une notion' }).click();
   await menu
-    .locator('.add-focus')
+    .locator('.notion-choices')
     .getByRole('button', { name: 'Ajouter ou enlever 9, 11, 19, 28…' })
     .click();
-  const focus = menu.locator('.focus tr[data-skill="mental-math.nine-eleven"]');
+  const focus = menu.locator('.homework-card[data-skill="mental-math.nine-eleven"]');
   await expect(focus).toContainText('Jusqu’au');
+  await expect(focus).toContainText('En cours, niveau 1 sur');
   await focus.getByRole('button', { name: 'Un jour de plus' }).click();
-  await menu.getByText('Choisir une astuce').click();
+  // Its own astuces on its card; another one from the list replaces it.
+  const own = focus.getByRole('group', { name: 'Astuce : Ajouter ou enlever 9, 11, 19, 28…' });
+  await own.getByRole('button').first().click();
+  await expect(own.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
+  await menu.getByRole('button', { name: 'Choisir une astuce' }).click();
   await menu
     .getByRole('group', { name: 'Astuce à proposer' })
     .getByRole('button', { name: 'Le quadrillage de points' })
     .click();
+  await expect(menu.locator('.lesson-asked')).toContainText('Le quadrillage de points');
+  await expect(own.getByRole('button').first()).toHaveAttribute('aria-pressed', 'false');
   await menu
     .getByRole('group', { name: 'Défi à proposer' })
     .getByRole('button', { name: 'Les tables de multiplication' })
     .click();
+  await test.info().attach('devoirs', { body: await page.screenshot(), contentType: 'image/png' });
+  await menu.getByRole('button', { name: 'Régler le Carnet' }).click();
   await menu
     .getByRole('group', { name: 'Carnet : Ajouter 9 ou 11' })
     .getByRole('button', { name: 'Toujours' })
     .click();
-  await test.info().attach('devoirs', { body: await page.screenshot(), contentType: 'image/png' });
+  await menu.getByRole('button', { name: 'Retour' }).click();
+  await expect(menu.locator('.homework .line', { hasText: 'Carnet' })).toContainText('1 toujours');
   const box = (await menu.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   await menu.getByRole('button', { name: 'Fermer' }).click();

@@ -85,15 +85,16 @@ test('les listes qui défilent : un glissement sur un bouton fait défiler sans 
   await openDashboard(page);
   const menu = page.locator('#parent-menu');
   await menu.getByRole('button', { name: 'Devoirs' }).tap();
-  await menu.getByText('Ajouter une notion en focus, pour une semaine').tap();
-  const focus = menu.locator('.skills.focus tr');
+  const focus = menu.locator('.homework-card');
   await expect(focus).toHaveCount(0);
-  const add = menu.locator('.add-focus .choices button').first();
-  const name = await add.textContent();
+  await menu.getByRole('button', { name: '+ Ajouter une notion' }).tap();
+  const add = menu.locator('.notion-choices button').first();
+  const name = await add.locator('.name').textContent();
   await swipe(cdp, add);
+  await expect(menu.locator('.notion-choices').first()).toBeVisible();
   await expect(focus).toHaveCount(0);
   await test.info().attach('devoirs', { body: await page.screenshot(), contentType: 'image/png' });
-  await menu.locator('.add-focus .choices button', { hasText: name! }).first().tap();
+  await menu.locator('.notion-choices button', { hasText: name! }).first().tap();
   await expect(focus).toHaveCount(1);
 
   // « Notions »: a mode of a notion, swiped over, then touched.

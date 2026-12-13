@@ -124,10 +124,14 @@ test('le tableau de bord parent : suivi, réglage des notions, rafale recommand�
   await test.info().attach('notions', { body: await page.screenshot(), contentType: 'image/png' });
   // The recommended drill, with the homework of the week (#54).
   await menu.getByRole('button', { name: 'Devoirs' }).click();
+  await menu.getByRole('button', { name: 'Choisir une rafale' }).click();
   await menu
     .locator('.recommended tr[data-skill="times-tables.products"]')
     .getByRole('button', { name: 'La table de 7' })
     .click();
+  await expect(menu.locator('.homework .line', { hasText: 'Rafale recommandée' })).toContainText(
+    'Les tables de multiplication : la table de 7',
+  );
   // Nothing goes past the screen of the tablet.
   const box = (await menu.boundingBox())!;
   const viewport = page.viewportSize()!;

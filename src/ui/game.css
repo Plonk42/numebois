@@ -986,22 +986,137 @@
   padding: 0 14px;
   font-size: 16px;
 }
-#parent-menu .pick-lesson summary {
-  padding: 10px 0;
-}
-#parent-menu .pick-lesson h4 {
+#parent-menu .homework h4 {
   margin: 8px 0 6px;
-}
-#parent-menu .lesson-asked {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-#parent-menu .lesson-asked button {
-  flex: none;
-  min-height: 48px;
-  padding: 0 16px;
 }
 #parent-menu .recommended button {
   flex: none;
+}
+
+/* Homework (#54): the week in cards and lines, each long list on its own screen. */
+#parent-menu .homework .state {
+  font-size: 15px;
+  color: #5a6e5f;
+}
+#parent-menu .homework-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #eef5e6;
+}
+#parent-menu .homework-card .head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+#parent-menu .homework-card .head strong {
+  font-size: 20px;
+  color: #2f4a3a;
+}
+#parent-menu .homework-card .remove {
+  flex: none;
+  margin-left: auto;
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 16px;
+  background: #f3ecdb;
+}
+#parent-menu .homework-card .settings {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+#parent-menu .homework-card .lessons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#parent-menu .homework-card .lessons .choices button,
+#parent-menu .homework .line button,
+#parent-menu .homework .line .choices button {
+  flex: none;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+#parent-menu .homework .add {
+  flex: none;
+  padding: 0 28px;
+  color: #2f6b2a;
+  font-weight: 700;
+}
+#parent-menu .homework .line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  border-bottom: 1px solid #ece3cc;
+}
+#parent-menu .homework .line .label {
+  flex: none;
+  width: 250px;
+}
+#parent-menu .homework .challenge-asked .label {
+  align-self: flex-start;
+  padding-top: 18px;
+}
+#parent-menu .homework .line .value {
+  flex: 1;
+  font-weight: 700;
+}
+#parent-menu .homework .line .value.empty {
+  font-weight: 400;
+}
+#parent-menu .homework .line .choices {
+  flex: 1;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+#parent-menu .picker-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 6px;
+  background: #fffbf0;
+}
+#parent-menu .picker-head h3 {
+  margin: 0;
+}
+#parent-menu .picker-head .back {
+  flex: none;
+  padding: 0 20px;
+}
+#parent-menu .notion-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+/* Below the sticky way back. */
+#parent-menu .homework section {
+  scroll-margin-top: 64px;
+}
+#parent-menu .homework .domains {
+  flex-wrap: wrap;
+}
+#parent-menu .homework .domains button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 16px;
+  background: #eef5e6;
+}
+#parent-menu .notion-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 6px 14px;
+  text-align: left;
+  font-size: 17px;
 }

@@ -1,16 +1,19 @@
-import { useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dayLabel } from '../core/day';
 import { allAutomated, isFragile } from '../core/facts';
-import { isDue, masteryRate } from '../core/mastery';
+import { isAcquired, isDue, masteryRate } from '../core/mastery';
 import { Rng } from '../core/rng';
 import type { Play, Session } from '../core/session';
 import {
   changeSetting,
   settingOf,
   SKILL_MODES,
+  type Settings,
   type SkillMode,
   type SkillSetting,
 } from '../core/settings';
+import { MAX_ACTIVE } from '../core/trail';
 import type { Lesson, Skill, SkillId } from '../core/types';
 import { DOMAINS } from '../domains';
 import type { NotebookChoice, Recommended } from '../save/parent';
@@ -352,7 +355,6 @@ function RecommendedDrill({
     recommended?.skill === skill && recommended.group === group;
   return (
     <>
-      <h3>Rafale recommandée</h3>
       <div class="choices">
         <button
           type="button"
@@ -421,17 +423,175 @@ interface HomeworkProps extends SettingsProps {
   onRecommended(recommended: Recommended | null): void;
 }
 
+/** Where a notion is, for the homework: its stage and level, or why it has not opened yet. */
+function notionState(session: Session, settings: Settings, skill: Skill, day: number): string {
+  const progress = session.progress.get(skill.id);
+  if (progress && progress.stage !== 'discovery') {
+    const stage = stageLabel(session, skill, day);
+    return progress.stage === 'learning'
+      ? `${stage}, niveau ${progress.level + 1} sur ${skill.levels}`
+      : stage;
+  }
+  const mode = settingOf(settings, skill).mode;
+  if (mode === 'closed') return 'Fermée';
+  const ready =
+    mode !== 'auto' || skill.prerequisites.every((id) => isAcquired(session.progress.get(id)));
+  return ready ? 'À découvrir' : 'Pas encore ouverte';
+}
+
+/** A notion in focus: until when, its levels, and its astuces to offer at the next trail. */
+function FocusCard({
+  skill,
+  setting,
+  state,
+  day,
+  lessons,
+  asked,
+  onChange,
+  onAsk,
+}: {
+  skill: Skill;
+  setting: SkillSetting;
+  state: string;
+  day: number;
+  lessons: readonly Lesson[];
+  asked: string | null;
+  onChange(change: Partial<Omit<SkillSetting, 'skill'>>): void;
+  onAsk(lesson: string | null): void;
+}) {
+  const { until } = setting;
+  const top = skill.levels - 1;
+  return (
+    <div class="homework-card" data-skill={skill.id}>
+      <div class="head">
+        <strong>{skill.name}</strong>
+        <span class="state">{state}</span>
+      </div>
+      <div class="settings">
+        <div class="levels" role="group" aria-label={`Jusqu’au : ${skill.name}`}>
+          <button
+            type="button"
+            aria-label="Un jour de moins"
+            disabled={until === undefined || until <= day}
+            onClick={() => onChange({ until: until! - 1 })}
+          >
+            −
+          </button>
+          <span class="until">
+            {until === undefined ? 'Sans fin' : `Jusqu’au ${dayName(until)}`}
+          </span>
+          <button
+            type="button"
+            aria-label="Un jour de plus"
+            onClick={() => onChange({ until: (until ?? day - 1) + 1 })}
+          >
+            +
+          </button>
+        </div>
+        {top > 0 && (
+          <div class="levels" role="group" aria-label={`Niveaux : ${skill.name}`}>
+            <span>Niveaux</span>
+            <Stepper
+              label="Plus bas"
+              value={setting.minLevel}
+              top={top}
+              onStep={(minLevel) => onChange({ minLevel })}
+            />
+            <span>à</span>
+            <Stepper
+              label="Plus haut"
+              value={setting.maxLevel}
+              top={top}
+              onStep={(maxLevel) => onChange({ maxLevel })}
+            />
+          </div>
+        )}
+        <button type="button" class="remove" onClick={() => onChange({ mode: 'auto' })}>
+          Retirer
+        </button>
+      </div>
+      {lessons.length > 0 && (
+        <div class="lessons">
+          <span>Astuce au prochain sentier</span>
+          <div class="choices" role="group" aria-label={`Astuce : ${skill.name}`}>
+            {lessons.map((lesson) => (
+              <button
+                key={lesson.id}
+                type="button"
+                aria-pressed={asked === lesson.id}
+                onClick={() => onAsk(asked === lesson.id ? null : lesson.id)}
+              >
+                {lesson.title}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A long list on its own screen, with the way back to the week. */
+function Picker({
+  title,
+  onBack,
+  children,
+}: {
+  title: string;
+  onBack(): void;
+  children: ComponentChildren;
+}) {
+  return (
+    <>
+      <div class="picker-head">
+        <button type="button" class="back" onClick={onBack}>
+          ‹ Retour
+        </button>
+        <h3>{title}</h3>
+      </div>
+      {children}
+    </>
+  );
+}
+
+/** « Les tables de multiplication : la table de 7 », or null for none. */
+function drillName(skills: readonly Skill[], recommended: Recommended | null): string | null {
+  const skill = skills.find((s) => s.id === recommended?.skill);
+  if (!skill) return null;
+  const group = skill.facts?.groups?.find((g) => g.id === recommended?.group);
+  return group ? `${skill.name} : ${group.name.toLowerCase()}` : `${skill.name} : tout`;
+}
+
+/** What the Carnet shows besides the astuces seen: « 2 toujours, 1 jamais ». */
+function notebookSummary(choices: readonly NotebookChoice[]): string {
+  const always = choices.filter((c) => c.shown).length;
+  const never = choices.length - always;
+  if (choices.length === 0) return 'Chaque astuce une fois vue';
+  return [always > 0 && `${always} toujours`, never > 0 && `${never} jamais`]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** What the homework tab shows: the week, or one of its lists. */
+type Picking = 'notion' | 'lesson' | 'drill' | 'notebook' | null;
+
 /**
- * The homework of the week (#54), set on the tablet in a few touches: one or two notions in
- * focus until a day, an astuce Plume offers and a challenge the squirrel offers at the next
- * trail (always refusable), the astuces of the Carnet, and the recommended drill. The child
- * sees no more than that.
+ * The homework of the week (#54), set on the tablet in a few touches: the notions in focus until
+ * a day, each with its levels and astuces; at the next trail, an astuce Plume offers and a
+ * challenge the squirrel offers (always refusable); then the recommended drill and the Carnet,
+ * which last. The long lists open on their own screen. The child sees no more than that.
  */
 export function Homework(props: HomeworkProps) {
   const { session, day, lessons, challenges, onSettings } = props;
   const [settings, setSettings] = useState(() => new Map(session.settings));
   const [requests, setRequests] = useState(props.requests);
   const [choices, setChoices] = useState(props.notebookChoices);
+  const [picking, setPicking] = useState<Picking>(null);
+  const tab = useRef<HTMLDivElement>(null);
+  // Each screen starts at its top.
+  useLayoutEffect(() => {
+    if (tab.current?.parentElement) tab.current.parentElement.scrollTop = 0;
+  }, [picking]);
   const change = (skill: Skill, delta: Partial<Omit<SkillSetting, 'skill'>>) => {
     const next = changeSetting(settings, skill, delta);
     setSettings(next);
@@ -451,84 +611,56 @@ export function Homework(props: HomeworkProps) {
     props.onNotebookChoices(next);
   };
   const focus = session.skills.filter((skill) => settingOf(settings, skill).mode === 'focus');
-  const others = session.skills.filter(
-    (skill) => !['focus', 'closed'].includes(settingOf(settings, skill).mode),
-  );
-  return (
-    <div class="tab homework">
-      <h3>Notions en focus</h3>
-      {focus.length === 0 && <p class="empty">Aucune notion en focus.</p>}
-      <table class="skills focus">
-        <tbody>
-          {focus.map((skill) => {
-            const until = settingOf(settings, skill).until;
-            return (
-              <tr key={skill.id} data-skill={skill.id}>
-                <td>{skill.name}</td>
-                <td>
-                  <div class="levels" role="group" aria-label={`Jusqu’au : ${skill.name}`}>
-                    <button
-                      type="button"
-                      aria-label="Un jour de moins"
-                      disabled={until === undefined || until <= day}
-                      onClick={() => change(skill, { until: until! - 1 })}
-                    >
-                      −
-                    </button>
-                    <span class="until">
-                      {until === undefined ? 'Sans fin' : `Jusqu’au ${dayName(until)}`}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Un jour de plus"
-                      onClick={() => change(skill, { until: (until ?? day - 1) + 1 })}
-                    >
-                      +
-                    </button>
-                  </div>
-                </td>
-                <td>
-                  <button type="button" onClick={() => change(skill, { mode: 'auto' })}>
-                    Retirer
-                  </button>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <details class="add-focus">
-        <summary>Ajouter une notion en focus, pour une semaine</summary>
-        {byDomain(others).map((domain) => (
-          <section key={domain.name}>
-            <h4>{domain.name}</h4>
-            <div class="choices">
-              {domain.skills.map((skill) => (
-                <button
-                  key={skill.id}
-                  type="button"
-                  onClick={() => change(skill, { mode: 'focus', until: day + HOMEWORK_DAYS })}
-                >
-                  {skill.name}
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-      </details>
+  const asked = lessons.find((lesson) => lesson.id === requests.lesson);
+  const back = () => setPicking(null);
 
-      <h3>Astuce à proposer au prochain sentier</h3>
-      <div class="lesson-asked">
-        <span>{lessons.find((lesson) => lesson.id === requests.lesson)?.title ?? 'Aucune'}</span>
-        {requests.lesson !== null && (
-          <button type="button" onClick={() => ask({ lesson: null })}>
-            Retirer
-          </button>
-        )}
-      </div>
-      <details class="pick-lesson">
-        <summary>Choisir une astuce</summary>
-        <div role="group" aria-label="Astuce à proposer">
+  const screens: Record<NonNullable<Picking>, () => ComponentChildren> = {
+    notion: () => {
+      const domains = byDomain(
+        session.skills.filter((skill) => settingOf(settings, skill).mode !== 'focus'),
+      );
+      return (
+        <Picker title="Ajouter une notion, pour une semaine" onBack={back}>
+          <div class="choices domains">
+            {domains.map((domain, i) => (
+              <button
+                key={domain.name}
+                type="button"
+                onClick={() =>
+                  tab.current?.querySelectorAll('section')[i]?.scrollIntoView({ block: 'start' })
+                }
+              >
+                {domain.name}
+              </button>
+            ))}
+          </div>
+          {domains.map((domain) => (
+            <section key={domain.name}>
+              <h4>{domain.name}</h4>
+              <div class="choices notion-choices">
+                {domain.skills.map((skill) => (
+                  <button
+                    key={skill.id}
+                    type="button"
+                    data-skill={skill.id}
+                    onClick={() => {
+                      change(skill, { mode: 'focus', until: day + HOMEWORK_DAYS });
+                      back();
+                    }}
+                  >
+                    <span class="name">{skill.name}</span>
+                    <span class="state">{notionState(session, settings, skill, day)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </Picker>
+      );
+    },
+    lesson: () => (
+      <Picker title="Astuce de Plume au prochain sentier" onBack={back}>
+        <div class="pick-lesson" role="group" aria-label="Astuce à proposer">
           {lessonsByDomain(lessons).map((domain) => (
             <section key={domain.name}>
               <h4>{domain.name}</h4>
@@ -538,7 +670,10 @@ export function Homework(props: HomeworkProps) {
                     key={lesson.id}
                     type="button"
                     aria-pressed={requests.lesson === lesson.id}
-                    onClick={() => ask({ lesson: lesson.id })}
+                    onClick={() => {
+                      ask({ lesson: lesson.id });
+                      back();
+                    }}
                   >
                     {lesson.title}
                   </button>
@@ -547,71 +682,152 @@ export function Homework(props: HomeworkProps) {
             </section>
           ))}
         </div>
-      </details>
+      </Picker>
+    ),
+    drill: () => (
+      <Picker title="Rafale recommandée sur la souche" onBack={back}>
+        <RecommendedDrill
+          skills={session.skills}
+          recommended={props.recommended}
+          onRecommended={(recommended) => {
+            props.onRecommended(recommended);
+            back();
+          }}
+        />
+      </Picker>
+    ),
+    notebook: () => (
+      <Picker title="Astuces dans le Carnet" onBack={back}>
+        <p class="empty">
+          Une fois vue : sa page vient quand Plume l’a montrée. Toujours : dès maintenant.
+        </p>
+        <table class="skills notebook-choices">
+          <tbody>
+            {lessons.map((lesson) => {
+              const shown = choices.find((c) => c.lesson === lesson.id)?.shown ?? null;
+              const options: [boolean | null, string][] = [
+                [null, 'Une fois vue'],
+                [true, 'Toujours'],
+                [false, 'Jamais'],
+              ];
+              return (
+                <tr key={lesson.id} data-lesson={lesson.id}>
+                  <td>{lesson.title}</td>
+                  <td>
+                    <div class="choices" role="group" aria-label={`Carnet : ${lesson.title}`}>
+                      {options.map(([value, label]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          aria-pressed={shown === value}
+                          onClick={() => choose(lesson.id, value)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </Picker>
+    ),
+  };
 
-      <h3>Défi à proposer après le prochain sentier</h3>
-      {challenges.length === 0 ? (
-        <p class="empty">Aucune notion acquise n’a encore de défi.</p>
+  return (
+    <div class="tab homework" ref={tab}>
+      {picking ? (
+        screens[picking]()
       ) : (
-        <div class="choices" role="group" aria-label="Défi à proposer">
-          <button
-            type="button"
-            aria-pressed={requests.challenge === null}
-            onClick={() => ask({ challenge: null })}
-          >
-            Aucun
-          </button>
-          {challenges.map((skill) => (
-            <button
+        <>
+          <h3>Cette semaine</h3>
+          {focus.length === 0 && (
+            <p class="empty">Aucune notion en devoir : le sentier suit sa progression.</p>
+          )}
+          {focus.map((skill) => (
+            <FocusCard
               key={skill.id}
-              type="button"
-              aria-pressed={requests.challenge === skill.id}
-              onClick={() => ask({ challenge: skill.id })}
-            >
-              {skill.name}
-            </button>
+              skill={skill}
+              setting={settingOf(settings, skill)}
+              state={notionState(session, settings, skill, day)}
+              day={day}
+              lessons={lessons.filter((lesson) => lesson.skill === skill.id)}
+              asked={requests.lesson}
+              onChange={(delta) => change(skill, delta)}
+              onAsk={(lesson) => ask({ lesson })}
+            />
           ))}
-        </div>
+          {focus.length > MAX_ACTIVE && (
+            <p class="empty">
+              Plus de {MAX_ACTIVE} notions : elles viennent à tour de rôle, {MAX_ACTIVE} par
+              sentier.
+            </p>
+          )}
+          <div class="choices">
+            <button type="button" class="add" onClick={() => setPicking('notion')}>
+              + Ajouter une notion
+            </button>
+          </div>
+
+          <h3>Au prochain sentier</h3>
+          <div class="line lesson-asked">
+            <span class="label">Astuce de Plume, au départ</span>
+            <span class="value">{asked?.title ?? 'Aucune'}</span>
+            {asked && (
+              <button type="button" onClick={() => ask({ lesson: null })}>
+                Retirer
+              </button>
+            )}
+            <button type="button" onClick={() => setPicking('lesson')}>
+              Choisir une astuce
+            </button>
+          </div>
+          <div class="line challenge-asked">
+            <span class="label">Défi de l’écureuil, à la fin</span>
+            {challenges.length === 0 ? (
+              <span class="value empty">Aucune notion acquise n’a encore de défi.</span>
+            ) : (
+              <div class="choices" role="group" aria-label="Défi à proposer">
+                <button
+                  type="button"
+                  aria-pressed={requests.challenge === null}
+                  onClick={() => ask({ challenge: null })}
+                >
+                  Aucun
+                </button>
+                {challenges.map((skill) => (
+                  <button
+                    key={skill.id}
+                    type="button"
+                    aria-pressed={requests.challenge === skill.id}
+                    onClick={() => ask({ challenge: skill.id })}
+                  >
+                    {skill.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <h3>Jusqu’à nouvel ordre</h3>
+          <div class="line">
+            <span class="label">Rafale recommandée</span>
+            <span class="value">{drillName(session.skills, props.recommended) ?? 'Aucune'}</span>
+            <button type="button" onClick={() => setPicking('drill')}>
+              Choisir une rafale
+            </button>
+          </div>
+          <div class="line">
+            <span class="label">Astuces dans le Carnet</span>
+            <span class="value">{notebookSummary(choices)}</span>
+            <button type="button" onClick={() => setPicking('notebook')}>
+              Régler le Carnet
+            </button>
+          </div>
+        </>
       )}
-
-      <RecommendedDrill
-        skills={session.skills}
-        recommended={props.recommended}
-        onRecommended={props.onRecommended}
-      />
-
-      <h3>Astuces dans le Carnet</h3>
-      <table class="skills notebook-choices">
-        <tbody>
-          {lessons.map((lesson) => {
-            const shown = choices.find((c) => c.lesson === lesson.id)?.shown ?? null;
-            const options: [boolean | null, string][] = [
-              [null, 'Une fois vue'],
-              [true, 'Toujours'],
-              [false, 'Jamais'],
-            ];
-            return (
-              <tr key={lesson.id} data-lesson={lesson.id}>
-                <td>{lesson.title}</td>
-                <td>
-                  <div class="choices" role="group" aria-label={`Carnet : ${lesson.title}`}>
-                    {options.map(([value, label]) => (
-                      <button
-                        key={label}
-                        type="button"
-                        aria-pressed={shown === value}
-                        onClick={() => choose(lesson.id, value)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
     </div>
   );
 }
