@@ -191,7 +191,7 @@ Les boutons « − » et « + » règlent aussi **le niveau le plus bas et le pl
 
 Les devoirs de la semaine se règlent ici, sans rien programmer. Pour l'enfant, ce sont des « quêtes » : il ne voit pas qu'il s'agit de devoirs.
 
-- **Cette semaine** : « + Ajouter une notion » montre toutes les notions par domaine, avec où en est l'enfant (« En cours », « Acquis », « Pas encore ouverte »…). Une notion choisie prend au moins la moitié du sentier pendant une semaine, même si elle n'était pas encore ouverte, puis repasse toute seule en « Auto ». Sa carte règle son dernier jour, ses niveaux et l'astuce de Plume à proposer.
+- **Cette semaine** : « + Ajouter une notion » montre toutes les notions par domaine, avec où en est l'enfant (« En cours », « Acquis », « Pas encore ouverte »…). Une notion choisie prend au moins la moitié du sentier pendant une semaine, même si elle n'était pas encore ouverte, puis repasse toute seule en « Auto ». Sa carte règle son dernier jour, ses niveaux (pour la durée du devoir seulement : ensuite, la notion retrouve ceux d'avant) et l'astuce de Plume à proposer.
 - **Au prochain sentier** : l'astuce que Plume montre au départ (une fois), et le défi que l'écureuil propose à la fin, sur une notion déjà maîtrisée. L'enfant peut toujours refuser.
 - **Jusqu'à nouvel ordre** : la rafale recommandée (en premier sur la souche « Par cœur ») et les astuces du Carnet (« Une fois vue », « Toujours » ou « Jamais »).
 

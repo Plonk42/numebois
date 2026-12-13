@@ -24,7 +24,9 @@ function session(): Session {
 describe('tableau de bord parent (#47)', () => {
   it('keeps the settings, the automation, the plays and the recommendation in the save', () => {
     const played = session();
-    played.settings = changeSetting(new Map(), TABLES, { mode: 'focus', maxLevel: 1 });
+    // Levels narrowed on the homework card (#242): the usual ones are kept for its end.
+    const focus = changeSetting(new Map(), TABLES, { mode: 'focus' });
+    played.settings = changeSetting(focus, TABLES, { maxLevel: 1 }, true);
     played.automation = 1.5;
     played.longChallenges = true;
     played.addPlay({ day: 300, kind: 'trail', questions: 10, right: 8, ms: 240_000 });
@@ -48,7 +50,15 @@ describe('tableau de bord parent (#47)', () => {
     );
     const parsed = parseSave(json, SKILLS);
     expect(parsed.ok && parsed.data).toMatchObject({
-      settings: [{ skill: TABLES.id, mode: 'focus', minLevel: 0, maxLevel: 1 }],
+      settings: [
+        {
+          skill: TABLES.id,
+          mode: 'focus',
+          minLevel: 0,
+          maxLevel: 1,
+          usual: { minLevel: 0, maxLevel: TABLES.levels - 1 },
+        },
+      ],
       automation: 1.5,
       longChallenges: true,
       plays: [{ day: 300, kind: 'trail', questions: 10, right: 8, ms: 240_000 }],
@@ -76,12 +86,20 @@ describe('tableau de bord parent (#47)', () => {
       notebookChoices: [],
     });
     const top = TABLES.levels - 1;
+    const addTop = byId('mental-math.add').levels - 1;
     expect(
       readParentPart(
         {
           settings: [
             { skill: 'gone.skill', mode: 'focus', minLevel: 0, maxLevel: 0 },
             { skill: TABLES.id, mode: 'open', minLevel: 0, maxLevel: top + 4 },
+            {
+              skill: byId('mental-math.add').id,
+              mode: 'focus',
+              minLevel: 0,
+              maxLevel: 0,
+              usual: { minLevel: 99, maxLevel: 99 },
+            },
           ],
           recommended: { skill: TABLES.id, group: 'gone' },
           name: '  <b>zébulon</b> 42 de la forêt enchantée ',
@@ -89,7 +107,16 @@ describe('tableau de bord parent (#47)', () => {
         SKILLS,
       ),
     ).toMatchObject({
-      settings: [{ skill: TABLES.id, mode: 'open', minLevel: 0, maxLevel: top }],
+      settings: [
+        { skill: TABLES.id, mode: 'open', minLevel: 0, maxLevel: top },
+        {
+          skill: 'mental-math.add',
+          mode: 'focus',
+          minLevel: 0,
+          maxLevel: 0,
+          usual: { minLevel: addTop, maxLevel: addTop },
+        },
+      ],
       recommended: null,
       // Text only, bounded.
       name: 'B zébulon b de la fo',
@@ -105,6 +132,7 @@ describe('tableau de bord parent (#47)', () => {
       { requests: { lesson: 3, challenge: null } },
       { notebookChoices: [{ lesson: 'x' }] },
       { settings: [{ skill: TABLES.id, mode: 'focus', minLevel: 0, maxLevel: 0, until: 'lundi' }] },
+      { settings: [{ skill: TABLES.id, mode: 'focus', minLevel: 0, maxLevel: 0, usual: 2 }] },
       { plays: [{ day: 1, kind: 'trail', questions: 2, right: 3, ms: 0 }] },
     ]) {
       expect(readParentPart(broken, SKILLS), JSON.stringify(broken)).toBeNull();
