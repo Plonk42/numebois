@@ -13,14 +13,15 @@ describe('figure de partager et grouper (#241)', () => {
     }
   });
 
-  it('fills every row, 6 things at most in a row', () => {
+  it('never leaves a single thing on the last row, 6 things at most in a row', () => {
     for (let a = 2; a <= 6; a++) {
       for (let b = 2; b <= 6; b++) {
         const row = rowOf(a * b);
         expect(row).toBeLessThanOrEqual(6);
-        expect((a * b) % row, `${a * b} par ${row}`).toBe(0);
+        expect((a * b) % row, `${a * b} par ${row}`).not.toBe(1);
       }
     }
     expect(rowOf(6)).toBe(6);
+    expect(rowOf(12)).toBe(5);
   });
 });

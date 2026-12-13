@@ -1,23 +1,22 @@
 import { Group, Thing } from './share-art';
 
 const CELL = 40;
-/** At most this many things in a row, every row full. */
-const MAX_ROW = 6;
+const ROW = 5;
 const GROUP_W = 64;
 const GROUP_GAP = 16;
 const GROUP_H = 48;
 /** On screen, a pixel of the drawing is a little more: things large enough to recognise. */
 const ZOOM = 1.3;
 
-/** Things in a row: the largest divisor of `items` up to MAX_ROW, so no row is left short (#241). */
+/** Things in a row: 5, or 6 then 4 when a last row would hold a single thing (#241). */
 export function rowOf(items: number): number {
-  for (let row = Math.min(items, MAX_ROW); row > 1; row--) if (items % row === 0) return row;
-  return Math.min(items, MAX_ROW);
+  if (items % ROW !== 1) return ROW;
+  return items % (ROW + 1) !== 1 ? ROW + 1 : ROW - 1;
 }
 
 /**
- * Things to share out (#175), drawn as the things of the decor in full rows, and under them the
- * empty groups to fill, drawn as theirs (#241).
+ * Things to share out (#175), drawn as the things of the decor in rows, never one alone on the
+ * last, and under them the empty groups to fill, drawn as theirs (#241).
  */
 export function ShareFigure({
   items,

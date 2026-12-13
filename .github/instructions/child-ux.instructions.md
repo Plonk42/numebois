@@ -39,4 +39,5 @@ applyTo: "src/ui/**, src/scene/**, src/domains/**/lessons/**, src/domains/**/pro
 
 - Pendant une question, une seule chose à l'écran : pas de menu, pas d'animation qui attire l'œil, pas d'animal interactif. Les récompenses et les interactions avec la forêt ont lieu entre deux questions.
 - La fin est toujours visible (chemin de 10 pierres). Aucune notification, aucune pression.
+- Retour sur une figure : corriger le défaut signalé, sans en tirer une règle plus stricte qui change ce que la figure montre (propriétaire : « pas une chose seule sur la dernière rangée » ne veut pas dire « rangées toutes pleines », #241).
 - Palette douce et chaleureuse, cohérente avec le pack. Pas de couleurs criardes ni d'interface « scolaire ».
