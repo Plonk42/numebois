@@ -1015,6 +1015,9 @@
   font-size: 20px;
   color: #2f4a3a;
 }
+#parent-menu .homework-card .head .while {
+  margin-left: auto;
+}
 #parent-menu .homework-card .remove {
   flex: none;
   margin-left: auto;

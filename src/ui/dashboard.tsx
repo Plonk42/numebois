@@ -459,13 +459,19 @@ function FocusCard({
   onChange(change: Partial<Omit<SkillSetting, 'skill'>>): void;
   onAsk(lesson: string | null): void;
 }) {
-  const { until } = setting;
+  const { until, usual } = setting;
   const top = skill.levels - 1;
   return (
     <div class="homework-card" data-skill={skill.id}>
       <div class="head">
         <strong>{skill.name}</strong>
         <span class="state">{state}</span>
+        {top > 0 && (
+          <span class="state while">
+            Niveaux pour la durée du devoir
+            {usual && `, puis ${usual.minLevel + 1} à ${usual.maxLevel + 1}`}
+          </span>
+        )}
       </div>
       <div class="settings">
         <div class="levels" role="group" aria-label={`Jusqu’au : ${skill.name}`}>
@@ -592,8 +598,12 @@ export function Homework(props: HomeworkProps) {
   useLayoutEffect(() => {
     if (tab.current?.parentElement) tab.current.parentElement.scrollTop = 0;
   }, [picking]);
-  const change = (skill: Skill, delta: Partial<Omit<SkillSetting, 'skill'>>) => {
-    const next = changeSetting(settings, skill, delta);
+  const change = (
+    skill: Skill,
+    delta: Partial<Omit<SkillSetting, 'skill'>>,
+    forHomework = false,
+  ) => {
+    const next = changeSetting(settings, skill, delta, forHomework);
     setSettings(next);
     onSettings(next);
   };
@@ -755,7 +765,7 @@ export function Homework(props: HomeworkProps) {
               day={day}
               lessons={lessons.filter((lesson) => lesson.skill === skill.id)}
               asked={requests.lesson}
-              onChange={(delta) => change(skill, delta)}
+              onChange={(delta) => change(skill, delta, true)}
               onAsk={(lesson) => ask({ lesson })}
             />
           ))}

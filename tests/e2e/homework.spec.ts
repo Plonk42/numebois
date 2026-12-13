@@ -163,3 +163,70 @@ test('les devoirs de la semaine : focus jusqu’à une date, astuce et défi au 
     .toEqual({ lesson: null, challenge: null });
   expect(errors).toEqual([]);
 });
+
+/** Levels narrowed on the homework card (#242) last the week, then the usual ones come back. */
+test('les niveaux réglés sur la carte d’un devoir ne valent que pour le devoir', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.clock.setFixedTime(new Date('2026-12-14T10:00:00'));
+  await page.goto('./?stage=0&name=&seed=3&quality=low');
+  await page.evaluate(() => window.__numebois!.ready);
+  const day = await page.evaluate(() =>
+    Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000),
+  );
+  const skill = 'mental-math.nine-eleven';
+  // Levels 1 to 5 in the Notions tab, for good.
+  const usual = { skill, mode: 'auto', minLevel: 0, maxLevel: 4 };
+  await loadSave(page, {
+    version: 6,
+    savedAt: '2026-12-13T10:00:00.000Z',
+    leaves: 0,
+    seeds: 0,
+    trailLength: 'short',
+    progress: [{ skill, stage: 'learning', level: 0, recent: [], box: 0, due: null }],
+    facts: [],
+    history: [],
+    settings: [usual],
+  });
+  await openDashboard(page);
+  const menu = page.locator('#parent-menu');
+  await menu.getByRole('button', { name: 'Devoirs' }).click();
+  await menu.getByRole('button', { name: '+ Ajouter une notion' }).click();
+  await menu.locator(`.notion-choices [data-skill="${skill}"]`).click();
+  const card = menu.locator(`.homework-card[data-skill="${skill}"]`);
+  await expect(card.locator('.while')).toHaveText('Niveaux pour la durée du devoir');
+  // For the week: levels 1 to 2.
+  const lower = card.getByRole('button', { name: 'Plus haut : moins' });
+  for (let i = 0; i < 3; i++) await lower.click();
+  await expect(card.locator('.levels .level')).toHaveText(['1', '2']);
+  await expect(card.locator('.while')).toHaveText('Niveaux pour la durée du devoir, puis 1 à 5');
+  await test.info().attach('carte', { body: await page.screenshot(), contentType: 'image/png' });
+  await menu.getByRole('button', { name: 'Fermer' }).click();
+  await expect
+    .poll(async () => (await saved(page)).settings)
+    .toEqual([
+      {
+        ...usual,
+        mode: 'focus',
+        maxLevel: 1,
+        until: day + 6,
+        usual: { minLevel: 0, maxLevel: 4 },
+      },
+    ]);
+
+  // The week is over: back to auto, with levels 1 to 5.
+  await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
+  await page.reload();
+  await page.evaluate(() => window.__numebois!.ready);
+  await openDashboard(page);
+  await menu.getByRole('button', { name: 'Notions', exact: true }).click();
+  const row = menu.locator(`tr[data-skill="${skill}"]`);
+  await expect(row.getByRole('button', { name: 'Auto' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(row.locator('.level')).toHaveText(['1', '5']);
+  await menu.getByRole('button', { name: 'Fermer' }).click();
+  await expect.poll(async () => (await saved(page)).settings).toEqual([usual]);
+  expect(errors).toEqual([]);
+});

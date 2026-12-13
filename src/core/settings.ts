@@ -17,6 +17,13 @@ export interface SkillSetting {
   maxLevel: number;
   /** Homework of the week (#54): the focus ends after this day (local day number). */
   until?: number;
+  /** Levels set on the homework card (#242): the range given back when the focus ends. */
+  usual?: LevelRange;
+}
+
+export interface LevelRange {
+  minLevel: number;
+  maxLevel: number;
 }
 
 export type Settings = ReadonlyMap<SkillId, SkillSetting>;
@@ -40,13 +47,18 @@ export function clampLevel(level: number, setting: SkillSetting): number {
 
 /**
  * The settings with one notion changed; the range stays ordered and within the notion's levels.
+ * Levels changed `forHomework` last as long as the focus; leaving it gives the usual ones back.
  */
 export function changeSetting(
   settings: Settings,
   skill: Skill,
-  change: Partial<Omit<SkillSetting, 'skill'>>,
+  change: Partial<Omit<SkillSetting, 'skill' | 'usual'>>,
+  forHomework = false,
 ): Map<SkillId, SkillSetting> {
-  const before = settingOf(settings, skill);
+  const stored = settingOf(settings, skill);
+  const leaving = (change.mode ?? stored.mode) !== 'focus';
+  const before = leaving && stored.usual ? { ...stored, ...stored.usual } : stored;
+  const moved = change.minLevel !== undefined || change.maxLevel !== undefined;
   const top = skill.levels - 1;
   const minLevel = Math.min(Math.max(change.minLevel ?? before.minLevel, 0), top);
   const maxLevel = Math.min(Math.max(change.maxLevel ?? before.maxLevel, 0), top);
@@ -61,6 +73,9 @@ export function changeSetting(
   let until = change.mode ? undefined : before.until;
   if ('until' in change) until = change.until;
   if (next.mode === 'focus' && until !== undefined) next.until = until;
+  // Levels changed for good forget the usual ones.
+  const usual = !moved ? stored.usual : forHomework ? (stored.usual ?? rangeOf(stored)) : undefined;
+  if (next.mode === 'focus' && usual && !sameRange(usual, next)) next.usual = usual;
   const result = new Map(settings);
   result.delete(skill.id);
   const isDefault = next.mode === 'auto' && next.minLevel === 0 && next.maxLevel === top;
@@ -68,14 +83,21 @@ export function changeSetting(
   return result;
 }
 
-const backToAuto = ({ skill, minLevel, maxLevel }: SkillSetting): SkillSetting => ({
-  skill,
+const rangeOf = ({ minLevel, maxLevel }: LevelRange): LevelRange => ({ minLevel, maxLevel });
+
+const sameRange = (a: LevelRange, b: LevelRange) =>
+  a.minLevel === b.minLevel && a.maxLevel === b.maxLevel;
+
+const backToAuto = (setting: SkillSetting): SkillSetting => ({
+  skill: setting.skill,
   mode: 'auto',
-  minLevel,
-  maxLevel,
+  ...rangeOf(setting.usual ?? setting),
 });
 
-/** The homework is over: a focus whose last day has passed goes back to auto, levels kept. */
+/**
+ * The homework is over: a focus whose last day has passed goes back to auto, with the levels it
+ * had before the homework.
+ */
 export function endFocus(settings: Settings, day: number): Map<SkillId, SkillSetting> {
   const result = new Map(settings);
   for (const setting of settings.values()) {

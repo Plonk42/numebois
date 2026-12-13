@@ -1,7 +1,7 @@
 import { NO_REQUESTS, type Requests } from '../core/homework';
 import { cleanName } from '../core/name';
 import type { Play } from '../core/session';
-import { SKILL_MODES, type SkillMode, type SkillSetting } from '../core/settings';
+import { SKILL_MODES, type LevelRange, type SkillMode, type SkillSetting } from '../core/settings';
 import type { Skill } from '../core/types';
 
 /** How quick a right answer must be for a fact to count towards automation (#47). */
@@ -53,6 +53,14 @@ function isPlay(value: unknown): value is Play {
   );
 }
 
+/** A range of levels within the notion's own: undefined when absent, null when broken. */
+function readRange(value: unknown, top: number): LevelRange | undefined | null {
+  if (value === undefined) return undefined;
+  if (!isObject(value) || !isCount(value.minLevel) || !isCount(value.maxLevel)) return null;
+  const maxLevel = Math.min(value.maxLevel, top);
+  return { minLevel: Math.min(value.minLevel, maxLevel), maxLevel };
+}
+
 function readSetting(value: unknown, skills: ReadonlyMap<string, Skill>): SkillSetting | null {
   if (!isObject(value) || typeof value.skill !== 'string') return null;
   const skill = skills.get(value.skill);
@@ -68,12 +76,15 @@ function readSetting(value: unknown, skills: ReadonlyMap<string, Skill>): SkillS
   const top = skill.levels - 1;
   const maxLevel = Math.min(value.maxLevel, top);
   if (value.until !== undefined && !Number.isInteger(value.until)) return null;
+  const usual = readRange(value.usual, top);
+  if (usual === null) return null;
   return {
     skill: skill.id,
     mode: value.mode as SkillMode,
     minLevel: Math.min(value.minLevel, maxLevel),
     maxLevel,
     ...(value.until !== undefined && value.mode === 'focus' && { until: value.until as number }),
+    ...(usual && value.mode === 'focus' && { usual }),
   };
 }
 
