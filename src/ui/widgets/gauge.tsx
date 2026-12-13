@@ -6,6 +6,7 @@ interface GaugeProps {
   label: number;
   value: number;
   unit: string;
+  pours?: number;
 }
 
 const ticksOf = (max: number, step: number) =>
@@ -56,9 +57,20 @@ export function ScaleDial({ max, step, label, value, unit }: GaugeProps) {
 
 const JUG = { left: 120, right: 250, top: 30, bottom: 320, zero: 306, full: 56 };
 
+/** A glass of water, `x` `y` its centre: one pour in the jug. */
+function Glass({ x, y }: { x: number; y: number }) {
+  return (
+    <g class="glass-of-water" transform={`translate(${x} ${y}) scale(1.3)`}>
+      <path class="water" d="M-10 -4 H10 L8.5 14 H-8.5 Z" />
+      <path class="cup" d="M-12 -16 L-8.5 14 H8.5 L12 -16" />
+    </g>
+  );
+}
+
 /** A measuring jug: the graduations on its side, the liquid up to the quantity. */
-export function Jug({ max, step, label, value, unit }: GaugeProps) {
+export function Jug({ max, step, label, value, unit, pours }: GaugeProps) {
   const y = (v: number) => JUG.zero - ((JUG.zero - JUG.full) * v) / max;
+  const middle = (JUG.left + 34 + JUG.right) / 2;
   return (
     <svg class="gauge jug" viewBox="0 0 300 340" role="img" aria-label="Verre doseur">
       <path
@@ -66,10 +78,35 @@ export function Jug({ max, step, label, value, unit }: GaugeProps) {
         d={`M${JUG.right} 90 C ${JUG.right + 52} 90, ${JUG.right + 52} 220, ${JUG.right} 220`}
       />
       <path
-        class="liquid"
+        class={pours ? 'liquid water' : 'liquid'}
         d={`M${JUG.left} ${y(value)} H${JUG.right} V${JUG.bottom - 14} Q${JUG.right} ${JUG.bottom} ${JUG.right - 14} ${JUG.bottom} H${JUG.left + 14} Q${JUG.left} ${JUG.bottom} ${JUG.left} ${JUG.bottom - 14} Z`}
       />
-      <line class="surface" x1={JUG.left} x2={JUG.right} y1={y(value)} y2={y(value)} />
+      {pours &&
+        ticksOf(value, pours)
+          .slice(1)
+          .map((v, i) => (
+            <g key={v} class={i % 2 ? 'pour odd' : 'pour'}>
+              <rect
+                x={JUG.left}
+                y={y(v)}
+                width={JUG.right - JUG.left}
+                height={y(v - pours) - y(v)}
+              />
+              <Glass x={middle} y={(y(v) + y(v - pours)) / 2} />
+            </g>
+          ))}
+      {pours && (
+        <text class="litre" x={JUG.right + 8} y={y(max)}>
+          1 L
+        </text>
+      )}
+      <line
+        class={pours ? 'surface water' : 'surface'}
+        x1={JUG.left}
+        x2={JUG.right}
+        y1={y(value)}
+        y2={y(value)}
+      />
       <path
         class="glass"
         d={`M${JUG.left} ${JUG.top} V${JUG.bottom - 14} Q${JUG.left} ${JUG.bottom} ${JUG.left + 14} ${JUG.bottom} H${JUG.right - 14} Q${JUG.right} ${JUG.bottom} ${JUG.right} ${JUG.bottom - 14} V${JUG.top}`}

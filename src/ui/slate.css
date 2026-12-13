@@ -936,6 +936,36 @@
   stroke: #d48a1e;
   stroke-width: 4;
 }
+/* An astuce (#240): water poured a glass at a time, a pour lighter than the next. */
+.jug .liquid.water {
+  fill: #8cc8ec;
+  opacity: 0.85;
+}
+.jug .surface.water {
+  stroke: #3f8fc4;
+}
+.jug .pour rect {
+  fill: none;
+  stroke: #3f8fc4;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.jug .pour.odd rect {
+  fill: rgba(255, 255, 255, 0.35);
+}
+.jug .glass-of-water .water {
+  fill: #5fb0e0;
+}
+.jug .glass-of-water .cup {
+  fill: rgba(255, 255, 255, 0.45);
+  stroke: #2f6f99;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.jug text.litre {
+  fill: #2f6f99;
+  text-anchor: start;
+}
 .jug text {
   font-size: 20px;
   text-anchor: end;

@@ -153,7 +153,8 @@ export type Figure =
   | { kind: 'calendar'; year: number; month: number; mark?: number }
   /**
    * An instrument to read (#58): the dial of a kitchen scale or a measuring jug, a tick every
-   * `step` and a number every `label` up to `max`, the needle or the liquid on `value`.
+   * `step` and a number every `label` up to `max`, the needle or the liquid on `value`. With
+   * `pours` (an astuce, #240), water poured that much at a time, a glass drawn in each pour.
    */
   | {
       kind: 'gauge';
@@ -163,6 +164,7 @@ export type Figure =
       label: number;
       value: number;
       unit: string;
+      pours?: number;
     }
   /**
    * A conversion table (#59), a column per unit from the largest: a digit in some columns, the

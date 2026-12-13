@@ -25,15 +25,16 @@ export const MASSES_VOLUMES = defineLesson({
     },
     {
       kind: 'explain',
-      text: 'Un verre d’eau contient environ 20 cL,\ncomme ce verre doseur.\n1 L = 100 cL : de quoi remplir 5 verres.',
+      text: 'Un verre d’eau contient 20 cL.\n5 verres remplissent le verre doseur : 100 cL.\nDonc 1 L = 100 cL.',
       figure: {
         kind: 'gauge',
         instrument: 'jug',
-        max: 50,
+        max: 100,
         step: 10,
-        label: 10,
-        value: 20,
+        label: 20,
+        value: 100,
         unit: 'cL',
+        pours: 20,
       },
     },
     {
