@@ -42,7 +42,7 @@ export function ShareFigure({
     <svg
       class="share"
       viewBox={`0 0 ${width} ${height}`}
-      style={{ width: `${width * ZOOM}px` }}
+      style={{ maxWidth: `${width * ZOOM}px`, maxHeight: `${height * ZOOM}px` }}
       aria-label={groups > 0 ? `${items} à partager en ${groups}` : `${items} à ranger`}
     >
       {Array.from({ length: items }, (_, i) => (
