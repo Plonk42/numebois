@@ -3,11 +3,14 @@ export const DIAL_MINUTES = 12 * 60;
 
 export const wrap = (n: number, size: number) => ((n % size) + size) % size;
 
-/** Angles of the hands, in degrees clockwise from 12. */
+/**
+ * Angles of the hands, in degrees clockwise from 12. The minute hand jumps from minute to minute,
+ * as on a station clock: at 8h31min50s it stands on 31, not almost on 32 (owner).
+ */
 export function handAngles(hours: number, minutes: number, seconds = 0) {
   return {
-    hour: ((hours % 12) + minutes / 60 + seconds / 3600) * 30,
-    minute: (minutes + seconds / 60) * 6,
+    hour: ((hours % 12) + minutes / 60) * 30,
+    minute: minutes * 6,
     second: seconds * 6,
   };
 }

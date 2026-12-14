@@ -126,6 +126,13 @@ describe('placer les aiguilles', () => {
     }
   });
 
+  it('the minute hand stands on its minute, whatever the seconds', () => {
+    const angles = handAngles(8, 31, 50);
+    expect(angles.minute).toBe(31 * 6);
+    expect(angles.second).toBe(50 * 6);
+    expect(angles.hour).toBeCloseTo((8 + 31 / 60) * 30);
+  });
+
   it('round trip of the clock on 1 000 seeds: the hands drawn, then turned by the finger', () => {
     for (let seed = 0; seed < SEEDS; seed++) {
       const level = seed % READ_LEVELS;
