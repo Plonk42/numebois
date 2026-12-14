@@ -54,8 +54,9 @@ test('écrire une fraction : le numérateur, puis le dénominateur, au pavé (#6
   const keypad = card.locator('.keypad');
   for (const digit of String(n))
     await keypad.getByRole('button', { name: digit, exact: true }).click();
-  // A numerator of one digit from 2 (or of two): the cursor goes down by itself; else ✓ does.
-  if (n === 1) await keypad.getByRole('button', { name: 'Valider' }).click();
+  // The cursor never goes down by itself (#245): ✓ takes it to the denominator.
+  await expect(card.getByRole('button', { name: 'Numérateur' })).toHaveClass(/active/);
+  await keypad.getByRole('button', { name: 'Valider' }).click();
   await expect(card.getByRole('button', { name: 'Dénominateur' })).toHaveClass(/active/);
   for (const digit of String(d))
     await keypad.getByRole('button', { name: digit, exact: true }).click();

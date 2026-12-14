@@ -220,14 +220,11 @@ const BOXES = [
   { name: 'denominator', label: 'Dénominateur' },
 ] as const;
 
-/** No fraction of the game has a number above 12: a first digit from 2 is a whole number. */
-const full = (value: string) => value.length === 2 || Number(value) >= 2;
-
 /**
  * A fraction written in its two boxes (#61), the numerator over the denominator, with the
- * keypad. A touch on a box empties it; the cursor goes down by itself when the numerator is
- * written, and ✓ goes to the denominator while it is empty. Keyboard: digits, Backspace, Enter,
- * `/` or the arrows from box to box.
+ * keypad. A touch on a box empties it; the cursor never goes down by itself, the same for every
+ * fraction (owner, #245): a touch on the denominator, or ✓ while it is empty. A box takes two
+ * digits at most. Keyboard: digits, Backspace, Enter, `/` or the arrows from box to box.
  */
 export function FractionEntry({
   locked,
@@ -268,9 +265,9 @@ export function FractionEntry({
       next[at] = now[at].slice(0, -1);
       return update(next, at);
     }
-    const value = now[at].length >= 2 ? key : now[at] + key;
-    next[at] = value;
-    update(next, at === 0 && full(value) ? 1 : at);
+    if (now[at].length >= 2) return;
+    next[at] = now[at] + key;
+    update(next, at);
   };
   const pressRef = useRef(press);
   pressRef.current = press;
