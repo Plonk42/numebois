@@ -8,8 +8,9 @@ const SIZE = 400;
 const C = SIZE / 2;
 const R = 188;
 const HOUR_LENGTH = 96;
-const MINUTE_LENGTH = 150;
-const SECOND_LENGTH = 162;
+/** Up to the ticks of the minutes, as on a school clock: no line to extend to read them. */
+const MINUTE_LENGTH = 172;
+const SECOND_LENGTH = 180;
 /** A touch this close to the centre, near the hour hand, takes it; anywhere else, the minute hand. */
 const HOUR_REACH = 0.62;
 const HOUR_GRAB_DEGREES = 35;

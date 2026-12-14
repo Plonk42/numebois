@@ -110,7 +110,7 @@ export function durationExercise(
       ...base,
       statement: `${capital(name)} commence à ${from} et dure ${durationText(end - start)}.\nÀ quelle heure finit-${it} ?`,
       figure: timelineOf(start, end, 'end'),
-      input: { kind: 'time', seconds: false },
+      input: { kind: 'time', seconds: false, maxHours: 23 },
       answer: to,
     };
   }
@@ -120,7 +120,7 @@ export function durationExercise(
       ...base,
       statement: `De ${from} à ${to}, combien de temps dure ${name} ?`,
       figure,
-      input: { kind: 'time', seconds: false, duration: true },
+      input: { kind: 'time', seconds: false, maxHours: 9, duration: true },
       answer: timeText({ hours: Math.floor((end - start) / 60), minutes: (end - start) % 60 }),
     };
   }

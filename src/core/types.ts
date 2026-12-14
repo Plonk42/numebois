@@ -95,6 +95,8 @@ export type ExerciseInput =
   | {
       kind: 'time';
       seconds: boolean;
+      /** The largest number of the hours box: a digit that cannot follow starts the minutes. */
+      maxHours: number;
       /** A duration: « min » after the minutes box, « 1h20 » read as 1 h 20 min. */
       duration?: boolean;
     }

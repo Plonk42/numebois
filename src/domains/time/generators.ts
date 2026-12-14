@@ -99,7 +99,8 @@ export function readClock(time: DrawnTime, level: number): ReadClockExercise {
     instruction: 'Lis l’heure sur l’horloge.',
     statement: period ? `C’est ${PERIOD_WORDS[period]}.\n${question}` : question,
     figure: { kind: 'clock', hours, minutes, ...(seconds === undefined ? {} : { seconds }) },
-    input: { kind: 'time', seconds: seconds !== undefined },
+    // The hours of the dial, unless the period asks for those of the day.
+    input: { kind: 'time', seconds: seconds !== undefined, maxHours: period ? 23 : 12 },
     answer: timeText(time),
     ...time,
   };

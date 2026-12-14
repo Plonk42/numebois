@@ -642,9 +642,14 @@
   font-size: 46px;
   font-variant-numeric: tabular-nums;
 }
+/* Five touch targets of 56 px and the « s »: a few pixels past the answer zone, centred. */
 #question .time-entry.with-seconds .box {
-  width: 66px;
-  font-size: 38px;
+  width: 56px;
+  min-width: 56px;
+  font-size: 32px;
+}
+.time-entry.with-seconds {
+  gap: 3px;
 }
 #question .time-entry .box:disabled {
   opacity: 1;
@@ -681,6 +686,20 @@
 }
 .time-entry.with-seconds .unit {
   font-size: 26px;
+}
+/* The « h » between two boxes is a key: on to the next box. */
+#question .time-entry button.unit {
+  min-width: 56px;
+  padding: 0 8px;
+}
+#question .time-entry.with-seconds button.unit {
+  padding: 0;
+  font-size: 26px;
+}
+#question .time-entry button.unit:disabled {
+  opacity: 1;
+  box-shadow: none;
+  background: transparent;
 }
 
 /* Durations (#56): the timeline, its jumps over the line, the start and the end under it. */
