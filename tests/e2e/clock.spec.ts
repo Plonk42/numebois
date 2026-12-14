@@ -70,9 +70,8 @@ test('écrire l’heure lue : « 14h10 » l’après-midi ou le soir, les cases 
   const [hours, minutes] = exercise.answer.split('h');
   const dial = Number(hours) - 12;
   await page.keyboard.type(String(dial));
-  // A single digit above 2 is a whole hour: the cursor goes on to the minutes by itself.
-  if (dial > 2) await expect(entry.getByRole('button', { name: 'Minutes' })).toHaveClass(/active/);
-  // The « h » key between the boxes leads to the minutes too, as it is written (#245).
+  // The cursor never moves by itself; the « h » key between the boxes leads to the minutes (#245).
+  await expect(entry.getByRole('button', { name: 'Heures' })).toHaveClass(/active/);
   await entry.getByRole('button', { name: 'h', exact: true }).dispatchEvent('pointerdown');
   await expect(entry.getByRole('button', { name: 'Minutes' })).toHaveClass(/active/);
   await page.keyboard.type(minutes);

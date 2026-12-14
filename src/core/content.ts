@@ -56,7 +56,7 @@ const ANSWER_FITS: {
     const time = parseTime(answer);
     return (
       time !== null &&
-      time.hours <= input.maxHours &&
+      time.hours <= 23 &&
       time.minutes <= 59 &&
       (time.seconds ?? 0) <= 59 &&
       (time.seconds !== undefined) === input.seconds

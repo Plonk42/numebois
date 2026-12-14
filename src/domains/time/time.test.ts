@@ -35,37 +35,27 @@ const MINUTES_OF_LEVEL: ((minutes: number) => boolean)[] = [
 ];
 
 describe('lire l’heure', () => {
-  /** The boxes after `keys` typed in a row: `h` goes on to the minutes, `m` to the seconds. */
-  function typed(keys: string, limits: number[]): string {
-    let state = { values: limits.map(() => ''), at: 0 };
+  /** The boxes after `keys` typed in a row: `h` leads to the minutes, `m` to the seconds. */
+  function typed(keys: string, boxes: number): string {
+    let values = Array.from({ length: boxes }, () => '');
+    let at = 0;
     for (const key of keys) {
-      if (key === 'h' || key === 'm') state = { ...state, at: key === 'h' ? 1 : 2 };
-      else state = typeDigit(state.values, state.at, key, limits);
+      if (key === 'h' || key === 'm') at = key === 'h' ? 1 : 2;
+      else values = typeDigit(values, at, key);
     }
-    return state.values.join('|');
+    return values.join('|');
   }
 
-  it('types a time as it is written, without touching the boxes (#245)', () => {
-    const dial = [12, 59];
-    expect(typed('135', dial)).toBe('1|35');
-    expect(typed('240', dial)).toBe('2|40');
-    expect(typed('1h23', dial)).toBe('1|23');
-    expect(typed('1h05', dial)).toBe('1|05');
-    expect(typed('1205', dial)).toBe('12|05');
-    expect(typed('47', dial)).toBe('4|7');
-    // The h after a digit that went on by itself stays on the minutes.
-    expect(typed('3h45', dial)).toBe('3|45');
-    // The period said: the hours of the day.
-    expect(typed('1410', [23, 59])).toBe('14|10');
-    expect(typed('2h10', [23, 59])).toBe('2|10');
-    // A duration of 1 or 2 hours.
-    expect(typed('120', [9, 59])).toBe('1|20');
-    expect(typed('255', [9, 59])).toBe('2|55');
-    // The minutes before the seconds.
-    expect(typed('34m20', [12, 59, 59])).toBe('3|4|20');
-    expect(typed('3h45m20', [12, 59, 59])).toBe('3|45|20');
-    expect(typed('3720', [12, 59, 59])).toBe('3|7|20');
-    expect(typed('34520', [12, 59, 59])).toBe('3|45|20');
+  it('the cursor never moves by itself: the same for every time (#245)', () => {
+    expect(typed('1h23', 2)).toBe('1|23');
+    expect(typed('1h05', 2)).toBe('1|05');
+    expect(typed('3h45', 2)).toBe('3|45');
+    expect(typed('12h05', 2)).toBe('12|05');
+    expect(typed('14h10', 2)).toBe('14|10');
+    expect(typed('3h4m20', 3)).toBe('3|4|20');
+    // Without the h, every digit stays in the hours box, two at most.
+    expect(typed('345', 2)).toBe('34|');
+    expect(typed('135', 2)).toBe('13|');
   });
   it('writes and reads a time as at school', () => {
     expect(timeText({ hours: 14, minutes: 5 })).toBe('14h05');
@@ -88,11 +78,7 @@ describe('lire l’heure', () => {
         minutes,
         ...(seconds === undefined ? {} : { seconds }),
       });
-      expect(exercise.input).toEqual({
-        kind: 'time',
-        seconds: level === SECONDS_LEVEL,
-        maxHours: level === AFTERNOON_LEVEL ? 23 : 12,
-      });
+      expect(exercise.input).toEqual({ kind: 'time', seconds: level === SECONDS_LEVEL });
       expect(period !== undefined).toBe(level === AFTERNOON_LEVEL);
       expect(parseTime(exercise.answer)).toEqual({
         hours,
