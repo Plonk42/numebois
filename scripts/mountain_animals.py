@@ -1,8 +1,10 @@
 # The mountain's animals (#136), kitbashed from the Quaternius pack (CC0), which has none:
-# the chamois from the doe, the ibex from the stag, the marmot from the fox. Their rigs and
-# clips stay; only the body changes (coat, horns, shape).
+# the chamois from the doe, the ibex from the stag, the marmot from the fox; and the beaver of
+# the clearing's dam from the fox. Their rigs and clips stay; only the body changes (coat,
+# horns, shape).
 # Run in Blender (MCP): exec(open(p).read(), {"__file__": p, "__name__": "__main__"}), or
-# headless: `blender -b --factory-startup --python scripts/mountain_animals.py`. Reads the
+# headless: `blender -b --factory-startup --python scripts/mountain_animals.py` (ONLY=Beaver for
+# one of them). Reads the
 # pack's glTF extracted in assets-private/animals/quaternius, writes
 # assets-private/animals/export/<Name>.glb, which `npm run assets` takes into animals.glb.
 import math
@@ -10,7 +12,7 @@ import os
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets-private", "animals")
 PACK = os.path.join(ROOT, "quaternius", "Ultimate Animated Animals - July 2021", "glTF")
@@ -260,9 +262,12 @@ def reshape(rig, body, actions, shape, reach):
             bone.head, bone.tail = shape(bone.head.copy(), bone.name), shape(bone.tail.copy(), bone.name)
         bpy.ops.object.mode_set(mode="OBJECT")
     ears = {body.vertex_groups[f"Ear{k}.{s}"].index for k in range(1, 5) for s in "LR"}
+    tail = {g.index for g in body.vertex_groups if g.name.startswith("Tail")}
     for v in body.data.vertices:
         ear = sum(e.weight for e in v.groups if e.group in ears)
-        v.co = shape(v.co.copy(), "Ear1.L" if ear > 0.3 else "")
+        wag = sum(e.weight for e in v.groups if e.group in tail)
+        label = "Tail" if wag > 0.5 else ""
+        v.co = shape(v.co.copy(), "Ear1.L" if ear > 0.3 else label)
     after = {b.name: b.matrix_local.copy() for b in rig.data.bones}
     free = [b.name for b in rig.data.bones if b.parent is None and b.name != "Body"]
     for action in actions:
@@ -325,6 +330,74 @@ def marmot():
     return scene, rig, body, actions
 
 
+def beaver():
+    """The fox made a beaver for the clearing's dam: low and stocky, a broad head with a blunt
+    muzzle, tiny ears and two big white teeth, a flat dark paddle of a tail dragging behind."""
+    scene, rig, body, actions = load("Fox", "Beaver")
+    ears = {s: rig.data.bones[f"Ear1.{s}"].head_local.copy() for s in "LR"}
+    HEAD = Vector((0.0, -2.2, 1.95))
+    # The fox's tail: from its root, along y at about this height.
+    ROOT, AXIS, END = 0.85, 2.05, 3.2
+
+    def shape(p, bone):
+        x, y, z = p
+        if bone.startswith("Ear"):
+            base = ears["L" if x > 0 else "R"]
+            x, y, z = base + (Vector((x, y, z)) - base) * 0.25
+        # The tail made a paddle: wide and flat, down from the rump, then along the ground.
+        if y > ROOT and bone.startswith("Tail"):
+            s = smoothstep(ROOT, ROOT + 0.4, y)
+            t = (y - ROOT) / (END - ROOT)
+            x *= 1 + 0.9 * s
+            z = AXIS - 1.3 * (1 - (1 - t) ** 2.5) * s + (z - AXIS) * (1 - 0.8 * s)
+            y = ROOT + (y - ROOT) * 0.7
+        h = smoothstep(-1.75, -2.0, y)
+        x, y, z = HEAD + (Vector((x, y, z)) - HEAD) * (1 + 0.25 * h)
+        # A blunt muzzle.
+        if y < -2.15:
+            y = -2.15 + (y + 2.15) * 0.5
+        y = 0.9 * y if y > -1.9 else 0.9 * -1.9 + (y + 1.9)
+        m = smoothstep(-2.0, -1.3, y) * (1 - smoothstep(0.6, 1.1, y)) * smoothstep(0.8, 1.4, z)
+        x *= 1 + 0.6 * m + 0.35 * smoothstep(-1.7, -2.0, y)
+        z = 1.6 + (z - 1.6) * (1 + 0.35 * m)
+        z = 0.42 * z if z < 1.2 else 0.504 + 0.9 * (z - 1.2)
+        return Vector((x, y, z))
+
+    reshape(rig, body, actions, shape, reach=0.45)
+    # The fox's clips swing its tail down: the paddle stays as made, on the ground.
+    for action in actions:
+        bag = action.layers[0].strips[0].channelbag(action.slots[0])
+        for curve in [c for c in bag.fcurves if c.data_path.startswith('pose.bones["Tail')]:
+            bag.fcurves.remove(curve)
+    for pb in rig.pose.bones:
+        if pb.name.startswith("Tail"):
+            pb.matrix_basis = Matrix()
+    me = body.data
+    coat, black, _, light, grey = range(5)
+    plain(me.materials[coat], srgb(104, 70, 48))
+    plain(me.materials[light], srgb(146, 108, 78))
+    plain(me.materials[grey], srgb(66, 48, 38))
+    plain(me.materials[black], srgb(34, 26, 24))
+    tail = material(body, "Tail", srgb(58, 50, 48))
+    tails = {body.vertex_groups[f"Tail{k}"].index for k in range(2, 9)}
+
+    def on_tail(p):
+        return sum(sum(e.weight for e in me.vertices[i].groups if e.group in tails) for i in p.vertices) / len(p.vertices) > 0.5
+
+    paint(body, on_tail, tail)
+    # The fox's pale tail root: the coat.
+    paint(body, lambda p: p.material_index == light and p.center.y > 0.5, coat)
+    # Two big front teeth under the nose.
+    nose = [p.center for p in me.polygons if p.material_index == black]
+    front = min(c.y for c in nose)
+    low = min(c.z for c in nose)
+    teeth = material(body, "Teeth", srgb(244, 236, 214))
+    for side in (1, -1):
+        points = [(side * 0.035, front + 0.03, low - 0.05), (side * 0.035, front + 0.035, low - 0.2)]
+        tube(body, points, [0.032, 0.03], teeth, "Head", sides=4)
+    return scene, rig, body, actions
+
+
 def export(scene, rig, body, actions, name):
     os.makedirs(OUT, exist_ok=True)
     # The exporter takes every action of the file: only this animal's stay.
@@ -353,9 +426,13 @@ def export(scene, rig, body, actions, name):
     return os.path.getsize(path)
 
 
-BUILDERS = {"Chamois": chamois, "Ibex": ibex, "Marmot": marmot}
+BUILDERS = {"Chamois": chamois, "Ibex": ibex, "Marmot": marmot, "Beaver": beaver}
 
 if __name__ == "__main__":
+    # ONLY=Beaver,Marmot to make some of them only.
+    only = os.environ.get("ONLY", "").split(",")
     for name, build in BUILDERS.items():
+        if only != [""] and name not in only:
+            continue
         scene, rig, body, actions = build()
         print(name, len(body.data.polygons), "faces", export(scene, rig, body, actions, name), "bytes")

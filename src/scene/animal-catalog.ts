@@ -19,7 +19,7 @@ export interface AnimalSource {
   /** glTF file name in the pack, without extension. */
   file: string;
   /**
-   * Made in Blender, the pack has no mountain animal: from a pack animal by
+   * Made in Blender, the pack has no mountain animal nor beaver: from a pack animal by
    * `scripts/mountain_animals.py`, the eagle by `scripts/eagle.py`. Read from
    * `assets-private/animals/export/<file>.glb`.
    */
@@ -75,6 +75,8 @@ export const ANIMAL_CATALOG = {
   Marmot: { file: 'Marmot', clips: canine, made: true },
   // Never sold: it comes with the eagles, a rare element.
   Eagle: { file: 'Eagle', clips: bird, made: true },
+  // Never sold: they come with their lake and its dam, a rare element of the clearing.
+  Beaver: { file: 'Beaver', clips: canine, made: true },
 } as const satisfies Record<string, AnimalSource>;
 
 export type AnimalName = keyof typeof ANIMAL_CATALOG;

@@ -110,4 +110,10 @@ export const ANIMALS = {
     max: [1.25, 0.33, 0.56],
     clips: { idle: 4, look: 4, eat: 4, walk: 0.8, jump: 1, gallop: 3, sleep: 4 },
   },
+  Beaver: {
+    triangles: 1876,
+    min: [-0.849, -0.001, -2.233],
+    max: [0.849, 1.836, 2.299],
+    clips: { idle: 3.333, look: 4, eat: 2.533, walk: 1.067, jump: 1.333, gallop: 0.567, sleep: 4 },
+  },
 } as const satisfies Record<AnimalName, AnimalInfo>;

@@ -48,6 +48,7 @@ declare global {
       camera(): ReturnType<SceneApp['camera']>;
       framing(): ReturnType<SceneApp['framing']>;
       animals(): ReturnType<SceneApp['animalsOnScreen']>;
+      beavers(): ReturnType<SceneApp['animalsOnScreen']>;
       eagles(): ReturnType<SceneApp['eaglesOnScreen']>;
       queen(): ReturnType<SceneApp['queenOnScreen']>;
       slot(slot: number): ReturnType<SceneApp['slotOnScreen']>;
@@ -250,6 +251,7 @@ window.__numebois = {
   camera: () => app.camera(),
   framing: () => app.framing(),
   animals: () => app.animalsOnScreen(),
+  beavers: () => app.animalsOnScreen(true),
   eagles: () => app.eaglesOnScreen(),
   queen: () => app.queenOnScreen(),
   slot: (slot) => app.slotOnScreen(slot),

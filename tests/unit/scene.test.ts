@@ -30,7 +30,9 @@ import { candidateSlots, childTreeAge, plantTrees } from '../../src/scene/popula
 import {
   animalState,
   Herd,
+  felledTree,
   herdTriangles,
+  planBeavers,
   planHerd,
   type AnimalState,
 } from '../../src/scene/render/ambient-life';
@@ -88,6 +90,7 @@ function sceneTriangles(description: SceneDescription, quality = QUALITY.high): 
   const parts = compositionTriangles(composition, budget);
   const forest = buildForestBuffers(composition.planting.trees, budget, season);
   const herd = planHerd(composition.terrain, description.animals, description.seed);
+  const beavers = planBeavers(composition.terrain, description.seed);
   return (
     parts.ground +
     parts.water +
@@ -95,6 +98,7 @@ function sceneTriangles(description: SceneDescription, quality = QUALITY.high): 
     parts.clouds +
     forest.writer.triangles +
     herdTriangles(herd) +
+    herdTriangles(beavers) +
     MAX_EFFECT_TRIANGLES +
     BACKDROP_TRIANGLES
   );
@@ -995,6 +999,47 @@ describe('slots and grand moments', () => {
       expect(dam, label).not.toBeNull();
       expect(Math.hypot(dam.x * m - lake.x, dam.z - lake.z) - lake.radius, label).toBeLessThan(1);
       expect(distanceToPath(eastPath, dam.x * m, dam.z).distance, label).toBeLessThan(0.01);
+    }
+  });
+
+  it('brings three beavers with their lake: on the dam, swimming, and ashore in sight', () => {
+    const lakeAt = lakeStage();
+    const state = {} as AnimalState;
+    for (let seed = 0; seed < 12; seed++) {
+      const label = `seed ${seed}`;
+      expect(planBeavers(createClearing(seed, LAST_STAGE), seed), label).toEqual([]);
+      for (const stage of [lakeAt, LAST_STAGE]) {
+        const terrain = createClearing(seed, stage, ['beavers']);
+        const dam = terrain.dam!;
+        const lake = terrain.ponds.find(
+          (p) => Math.hypot(p.x - dam.x, p.z - dam.z) < p.radius + 2,
+        )!;
+        const beavers = planBeavers(terrain, seed);
+        expect(
+          beavers.map((b) => b.name),
+          `${label} stage ${stage}`,
+        ).toEqual(['Beaver', 'Beaver', 'Beaver']);
+        const [onDam, swimmer, ashore] = beavers;
+        const seat = animalState(onDam, 0, state);
+        expect(Math.hypot(seat.x - dam.x, seat.z - dam.z), label).toBeLessThan(dam.width / 2);
+        for (const leg of swimmer.legs) {
+          for (const p of leg.path) {
+            expect(terrain.surfaceAt(p.x, p.z)?.kind, label).toBe('water');
+            expect(p.y, label).toBeLessThan(lake.y);
+          }
+        }
+        const bank = animalState(ashore, 0, state);
+        expect(terrain.surfaceAt(bank.x, bank.z)?.kind, label).toBe('grass');
+        expect(terrain.nearLake(bank.x, bank.z), label).toBe(true);
+        // The trunk it gnaws lies at its nose, on the grass, the stump beyond.
+        const felled = felledTree(terrain, seed);
+        if (felled) {
+          const { log, stump } = felled;
+          expect(Math.hypot(log.x - bank.x, log.z - bank.z), label).toBeLessThan(2);
+          expect(terrain.surfaceAt(log.x, log.z)?.kind, label).toBe('grass');
+          expect(terrain.surfaceAt(stump.x, stump.z)?.kind, label).toBe('grass');
+        }
+      }
     }
   });
 

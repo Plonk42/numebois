@@ -6,6 +6,7 @@ import type { SceneDescription } from './description';
 import { MeshWriter, type MeshData } from './mesh-data';
 import { beaverDam, GENERATED_PROPS } from './props';
 import type { InstanceBatch, InstanceModel } from './render/instancing';
+import { felledTree } from './render/ambient-life';
 import type { QualitySettings } from './render/quality';
 import type { Ambience } from './render/richness';
 import { groundSwatch } from './terrain/clearing';
@@ -338,6 +339,20 @@ export function scatterVegetation(
         log.scale,
       );
     }
+  }
+
+  // The tree felled by the beaver ashore, where it gnaws.
+  const felled = felledTree(terrain, description.seed);
+  if (felled) {
+    const { log, stump, beaver } = felled;
+    const winter = season === 'winter';
+    batch.add(winter ? 'Log_Snow' : 'Log', log.x, log.y, log.z, log.yaw, log.scale);
+    batch.add(winter ? 'Stump_Snow' : 'Stump', stump.x, stump.y, stump.z, stump.yaw, stump.scale);
+    blocked.push(
+      { x: log.x, z: log.z, r: MODELS.Log.max[2] * log.scale + 0.2 },
+      { x: stump.x, z: stump.z, r: 0.45 },
+      { x: beaver.x, z: beaver.z, r: 0.7 },
+    );
   }
 
   // Groves of the filled slots: a large bush, two small ones and the painting's flowers;
