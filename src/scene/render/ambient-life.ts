@@ -3,6 +3,7 @@ import { Rng, hashSeed } from '../../core/rng';
 import type { AnimalClip, AnimalName } from '../animal-catalog';
 import type { AnimalBody, AnimalLibrary } from '../animals';
 import { ANIMALS } from '../animals.gen';
+import { MODELS } from '../assets.gen';
 import type { Terrain } from '../terrain/types';
 
 /** Height in the scene: about twice life size next to 2.4 to 3 tall trees, to read from the camera (#9). */
@@ -19,7 +20,7 @@ export const ANIMAL_HEIGHT: Record<AnimalName, number> = {
   Ibex: 1.7,
   Marmot: 0.6,
   Eagle: 0.9,
-  Beaver: 0.8,
+  Beaver: 0.55,
 };
 /** Half width of the diorama when the first animal arrives: larger ones are seen from further. */
 const FIRST_EXTENT = 19;
@@ -133,6 +134,8 @@ export interface HerdMember {
   asleep: boolean;
   /** Nose up or down, and rolled (Euler order YXZ): lying, its body follows the ground. */
   tilt: { pitch: number; roll: number };
+  /** Level of the water it swims in, for its wake. */
+  wake?: number;
 }
 
 function wraps(a: number): number {
@@ -179,6 +182,9 @@ const BANK = [0.9, 2.6] as const;
 /** In front of the beaver ashore, towards the camera, no tree hides it. */
 const HIDING_DEPTH = 9;
 const HIDING_WIDTH = 2.2;
+/** The tree the beaver ashore has felled: the trunk at its nose, the stump beyond. */
+const FELLED_LOG = 0.6;
+const FELLED_STUMP = 0.5;
 
 /**
  * The beavers of the dam, who come with their lake (#46): one on the dam, gnawing and looking
@@ -191,11 +197,31 @@ export function planBeavers(terrain: Terrain, seed: number): HerdMember[] {
   if (!dam || !lake) return [];
   const site: BeaverSite = { terrain, dam, lake, ...sizeOf(terrain, 'Beaver') };
   const draw = (label: string) => new Rng(hashSeed(seed, `beaver:${label}`));
+  const bank = draw('bank');
+  const spot = ashoreSpot(site, bank);
   return [
     onDam(site, draw('dam')),
     swimming(site, draw('swim')),
-    ashore(site, draw('bank')),
+    spot && ashore(site, bank, spot),
   ].filter((member) => member !== null);
+}
+
+/** A log or a stump lying on the ground. */
+export interface Lying {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+}
+
+/** The tree felled by the beaver ashore (`planBeavers`): its trunk, its stump, and the beaver. */
+export function felledTree(terrain: Terrain, seed: number): Felled | null {
+  const dam = terrain.dam;
+  const lake = dam && nearest(terrain.ponds, dam);
+  if (!dam || !lake) return null;
+  const site: BeaverSite = { terrain, dam, lake, ...sizeOf(terrain, 'Beaver') };
+  return ashoreSpot(site, new Rng(hashSeed(seed, 'beaver:bank')))?.felled ?? null;
 }
 
 interface BeaverSite {
@@ -265,26 +291,78 @@ function swimming(site: BeaverSite, rng: Rng): HerdMember | null {
     const back = there && swim(stops[1], stops[0]);
     if (!there || !back) continue;
     const still = () => ['idle', 'look'] as const;
-    return beaver(site, rng, stops, [there, back], still, undefined, SWIMMING);
+    return {
+      ...beaver(site, rng, stops, [there, back], still, undefined, SWIMMING),
+      wake: lake.y,
+    };
   }
   return null;
 }
 
-/** Ashore, gnawing, on the side of the camera and in its sight when there is room. */
-function ashore(site: BeaverSite, rng: Rng): HerdMember | null {
+interface Felled {
+  log: Lying;
+  stump: Lying;
+  beaver: Point;
+}
+
+interface AshoreSpot {
+  at: Point;
+  gaze: number;
+  felled: Felled | null;
+}
+
+/**
+ * Ashore, on the side of the camera and in its sight when there is room, in profile, gnawing
+ * the end of a trunk it has felled, the stump beyond.
+ */
+function ashoreSpot(site: BeaverSite, rng: Rng): AshoreSpot | null {
   const { terrain, dam, lake } = site;
   const room = site.length * 0.6;
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const a = attempt < 100 ? rng.range(0.15, 0.85) * Math.PI : rng.range(0, TAU);
+  const clear = (p: Point | null): p is Point =>
+    !!p && Math.hypot(p.x - dam.x, p.z - dam.z) > 0.6 * dam.width + room;
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const a = attempt < 200 ? rng.range(0.15, 0.85) * Math.PI : rng.range(0, TAU);
     const d = lake.radius + rng.range(BANK[0], BANK[1]);
+    const turn = (rng.chance(0.5) ? 1 : -1) * (Math.PI / 2 + rng.range(-0.35, 0.35));
     const at = bankGround(terrain, lake.x + Math.cos(a) * d, lake.z + Math.sin(a) * d, room);
-    if (!at || Math.hypot(at.x - dam.x, at.z - dam.z) < 0.6 * dam.width + room) continue;
-    if (attempt < 150 && hidden(terrain, at)) continue;
-    const side = rng.chance(0.5) ? 1 : -1;
-    const still = () => ['eat', 'look', 'eat', 'idle'] as const;
-    return beaver(site, rng, [at], [[at]], still, side * rng.range(0.5, 1.1));
+    const seen = attempt >= 450;
+    if (!clear(at) || (!seen && hidden(terrain, at))) continue;
+    for (const gaze of [turn, -turn]) {
+      const felled = felledAt(site, at, gaze, clear);
+      if (felled && (seen || !hidden(terrain, felled.log))) return { at, gaze, felled };
+    }
+    // A crowded bank: the beaver alone.
+    if (attempt >= 550) return { at, gaze: turn, felled: null };
   }
   return null;
+}
+
+/** The trunk lying from the nose of a beaver at `at` heading `gaze`, the stump beyond. */
+function felledAt(
+  site: BeaverSite,
+  at: Point,
+  gaze: number,
+  clear: (p: Point | null) => p is Point,
+): Felled | null {
+  const nose = 0.85 * ANIMALS.Beaver.max[2] * site.scale;
+  const logHalf = MODELS.Log.max[2] * FELLED_LOG;
+  const stumpHalf = MODELS.Stump.max[2] * FELLED_STUMP;
+  const ahead = (reach: number) =>
+    bankGround(site.terrain, at.x + Math.sin(gaze) * reach, at.z + Math.cos(gaze) * reach, 0.4);
+  const trunk = [0, 1, 2].map((k) => ahead(nose + k * logHalf));
+  const stump = ahead(nose + 2 * logHalf + stumpHalf);
+  if (!trunk.every(clear) || !clear(stump)) return null;
+  const ground = Math.min(...trunk.map((p) => p.y));
+  return {
+    log: { ...trunk[1], y: ground - 0.04, yaw: gaze, scale: FELLED_LOG },
+    stump: { ...stump, y: stump.y - 0.04, yaw: gaze, scale: FELLED_STUMP },
+    beaver: at,
+  };
+}
+
+function ashore(site: BeaverSite, rng: Rng, spot: AshoreSpot): HerdMember {
+  const still = () => ['eat', 'eat', 'look', 'eat', 'idle'] as const;
+  return beaver(site, rng, [spot.at], [[spot.at]], still, spot.gaze);
 }
 
 /** A tree or a slot (where a tree may grow) between the camera and this point. */
@@ -909,6 +987,25 @@ export class Herd {
     this.group.add(body.object);
     this.bodies.push({ member, body, held: 0, reaction: null, puffs: 0 });
     this.triangles += body.triangles;
+  }
+
+  /**
+   * Where the head of each swimmer was `ago` seconds before `time`, on the water, while it
+   * swam along: its wake, a pure function of the time.
+   */
+  wakes(
+    time: number,
+    ago: number,
+    out: (x: number, y: number, z: number, yaw: number) => void,
+  ): void {
+    for (const entry of this.bodies) {
+      const { member } = entry;
+      if (member.wake === undefined || entry.reaction) continue;
+      const s = animalState(member, time - entry.held - ago, this.state);
+      if (s.clip !== 'walk') continue;
+      const nose = ANIMALS[member.name].max[2] * member.scale * 0.8;
+      out(s.x + Math.sin(s.yaw) * nose, member.wake, s.z + Math.cos(s.yaw) * nose, s.yaw);
+    }
   }
 
   /** Where each animal stands and how tall it is, to find the one the child touches. */

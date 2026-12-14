@@ -30,6 +30,7 @@ import { candidateSlots, childTreeAge, plantTrees } from '../../src/scene/popula
 import {
   animalState,
   Herd,
+  felledTree,
   herdTriangles,
   planBeavers,
   planHerd,
@@ -1030,6 +1031,14 @@ describe('slots and grand moments', () => {
         const bank = animalState(ashore, 0, state);
         expect(terrain.surfaceAt(bank.x, bank.z)?.kind, label).toBe('grass');
         expect(terrain.nearLake(bank.x, bank.z), label).toBe(true);
+        // The trunk it gnaws lies at its nose, on the grass, the stump beyond.
+        const felled = felledTree(terrain, seed);
+        if (felled) {
+          const { log, stump } = felled;
+          expect(Math.hypot(log.x - bank.x, log.z - bank.z), label).toBeLessThan(2);
+          expect(terrain.surfaceAt(log.x, log.z)?.kind, label).toBe('grass');
+          expect(terrain.surfaceAt(stump.x, stump.z)?.kind, label).toBe('grass');
+        }
       }
     }
   });

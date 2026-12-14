@@ -30,6 +30,8 @@ export interface QualitySettings {
   cloudSea: boolean;
   /** Factor on grass and flower density. */
   groundCover: number;
+  /** Wake of foam behind the swimming beaver. */
+  wakes: boolean;
   /** Growth and reward effects are never cut: always 1. */
   growthFx: 1;
 }
@@ -48,6 +50,7 @@ export const QUALITY: Record<Quality, QualitySettings> = {
     clouds: 1,
     cloudSea: true,
     groundCover: 1,
+    wakes: true,
     growthFx: 1,
   },
   medium: {
@@ -63,6 +66,7 @@ export const QUALITY: Record<Quality, QualitySettings> = {
     clouds: 1,
     cloudSea: true,
     groundCover: 0.8,
+    wakes: true,
     growthFx: 1,
   },
   low: {
@@ -78,6 +82,7 @@ export const QUALITY: Record<Quality, QualitySettings> = {
     clouds: 0.5,
     cloudSea: false,
     groundCover: 0.55,
+    wakes: false,
     growthFx: 1,
   },
 };

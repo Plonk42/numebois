@@ -635,6 +635,97 @@ export class Foam {
   }
 }
 
+const WAKE_VERTEX = /* glsl */ `
+varying vec3 vColor;
+varying float vDepth;
+
+void main() {
+  vColor = vec3(0.84, 0.93, 1.0);
+  vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  vDepth = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}
+`;
+/** Angle of each arm of the V off the way back, and how far its streaks spread. */
+const WAKE_ARM = 0.42;
+const WAKE_SPREAD = [0.1, 1.4] as const;
+
+/**
+ * The V of foam behind a swimmer: flat opaque streaks on the water, along the arms of the V,
+ * smaller as they get older. Placed again every frame from where its head was.
+ */
+export class Wake {
+  readonly mesh: THREE.InstancedMesh;
+  private used = 0;
+  private readonly matrix = new THREE.Matrix4();
+  private readonly position = new THREE.Vector3();
+  private readonly rotation = new THREE.Quaternion();
+  private readonly scale = new THREE.Vector3();
+  private readonly up = new THREE.Vector3(0, 1, 0);
+
+  constructor(count: number) {
+    // A flat lozenge along z, 1 long.
+    const rim = [
+      [0, 0.5],
+      [0.2, 0.2],
+      [0.2, -0.2],
+      [0, -0.5],
+      [-0.2, -0.2],
+      [-0.2, 0.2],
+    ];
+    const vertices: number[] = [];
+    rim.forEach(([x, z], i) => {
+      const [nx, nz] = rim[(i + 1) % rim.length];
+      vertices.push(0, 0, 0, nx, 0, nz, x, 0, z);
+    });
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vertices), 3));
+    const material = new THREE.ShaderMaterial({
+      vertexShader: WAKE_VERTEX,
+      fragmentShader: FLAT_FRAGMENT,
+      uniforms: flatUniforms(),
+      side: THREE.DoubleSide,
+    });
+    this.mesh = new THREE.InstancedMesh(geometry, material, count);
+    this.mesh.count = 0;
+    this.mesh.frustumCulled = false;
+    this.mesh.name = 'wake';
+  }
+
+  /** Triangles of one streak. */
+  static readonly TRIANGLES = 6;
+
+  begin(): void {
+    this.used = 0;
+  }
+
+  /** The two streaks of the V where the head was, `age` from 0 (just now) to 1 (gone). */
+  add(x: number, y: number, z: number, yaw: number, age: number, size: number): void {
+    const spread = size * (WAKE_SPREAD[0] + (WAKE_SPREAD[1] - WAKE_SPREAD[0]) * age);
+    const length = size * 0.6 * (1 - 0.75 * age);
+    for (const side of [1, -1]) {
+      if (this.used >= this.mesh.instanceMatrix.count || length <= 0) return;
+      const arm = yaw + side * WAKE_ARM;
+      // Out to the side of the way it went, along its arm of the V.
+      this.position.set(x + Math.cos(yaw) * spread * side, y, z - Math.sin(yaw) * spread * side);
+      this.rotation.setFromAxisAngle(this.up, arm);
+      this.scale.set(length, 1, length);
+      this.matrix.compose(this.position, this.rotation, this.scale);
+      this.mesh.setMatrixAt(this.used++, this.matrix);
+    }
+  }
+
+  end(): void {
+    this.mesh.count = this.used;
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.mesh.geometry.dispose();
+    (this.mesh.material as THREE.Material).dispose();
+  }
+}
+
 const SMOKE_LIFE = 1.3;
 const SMOKE_VERTEX = /* glsl */ `
 attribute vec4 aPuff;

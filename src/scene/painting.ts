@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Rng } from '../core/rng';
 import type { AnimalName } from './animal-catalog';
 import type { AnimalBody, AnimalLibrary } from './animals';
+import { ANIMALS } from './animals.gen';
 import type { AssetLibrary } from './assets';
 import { MODELS } from './assets.gen';
 import { BIOMES } from './biomes';
@@ -51,6 +52,7 @@ import {
   Rainbow,
   Smoke,
   SunRays,
+  Wake,
   type Flapper,
   type GlowParticle,
   type Leaf,
@@ -99,6 +101,12 @@ const SOLD_RARES: ReadonlySet<Announcement['label']> = new Set([
   'cablecar',
   'balloon',
 ]);
+
+/** Wake of the swimming beaver: a streak every WAKE_STEP s back, WAKE_WIDTH times its width. */
+const WAKE_STEPS = 8;
+const WAKE_STEP = 0.3;
+const WAKE_WIDTH = 2;
+const WAKE_LIFT = 0.02;
 
 const sway = (t: number) => 0.14 * Math.sin(t * 15) * Math.exp(-t * 3);
 /** How hard a tree sways at each touch, as it tires (#172). */
@@ -203,6 +211,12 @@ export class Painting {
   private readonly herd: Herd;
   /** The beavers of the dam, who come with their lake: not bought one by one. */
   private readonly beavers: Herd;
+  /** Foam behind the swimming beaver, its size, and the age of the streaks being placed. */
+  private readonly wake: Wake | null = null;
+  private readonly wakeSize: number = 0;
+  private wakeAge = 0;
+  private readonly addWake = (x: number, y: number, z: number, yaw: number) =>
+    this.wake!.add(x, y + WAKE_LIFT, z, yaw, this.wakeAge, this.wakeSize);
   private readonly disposables: { dispose(): void }[] = [];
   private readonly fog: THREE.Fog;
   private readonly fogged: THREE.Object3D[];
@@ -460,8 +474,15 @@ export class Painting {
       },
     );
     this.root.add(this.herd.group);
-    this.beavers = new Herd(animals, planBeavers(terrain, seed), terrain);
+    const beavers = planBeavers(terrain, seed);
+    this.beavers = new Herd(animals, beavers, terrain);
     this.root.add(this.beavers.group);
+    const swimmer = beavers.find((member) => member.wake !== undefined);
+    if (swimmer && quality.wakes) {
+      this.wake = new Wake(2 * WAKE_STEPS);
+      this.wakeSize = 2 * ANIMALS.Beaver.max[0] * swimmer.scale * WAKE_WIDTH;
+      this.disposables.push(this.wake);
+    }
 
     this.sky = new Sky(ambience);
     this.root.add(this.sky.mesh);
@@ -676,6 +697,7 @@ export class Painting {
     const foam = new Foam(puffs, seed, shared);
     this.disposables.push(foam);
     effects.push(foam.mesh, this.smoke.mesh);
+    if (this.wake) effects.push(this.wake.mesh);
 
     if (ambience.sunRays > 0 && quality.sunRays) {
       const rays = new SunRays(
@@ -722,6 +744,7 @@ export class Painting {
         parts.clouds +
         this.herd.triangles +
         this.beavers.triangles +
+        (this.wake ? 2 * WAKE_STEPS * Wake.TRIANGLES : 0) +
         effectTriangles(flappers.length, leaves.length, puffs.length) +
         rainbowTriangles +
         drifterTriangles +
@@ -1175,6 +1198,14 @@ export class Painting {
     this.follow(time);
     this.herd.update(time);
     this.beavers.update(time);
+    if (this.wake) {
+      this.wake.begin();
+      for (let k = 0; k < WAKE_STEPS; k++) {
+        this.wakeAge = k / WAKE_STEPS;
+        this.beavers.wakes(time, k * WAKE_STEP, this.addWake);
+      }
+      this.wake.end();
+    }
     this.smoke.update(time);
     this.glow.update(time);
     if (this.queen) this.glow.setQueen(queenAt(this.queen, time, this.queenPoint));
