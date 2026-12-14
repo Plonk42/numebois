@@ -19,6 +19,7 @@ import type { InstanceBatch } from './render/instancing';
 import {
   animalState,
   Herd,
+  planBeavers,
   planHerd,
   SMOKE_PUFFS,
   type AnimalState,
@@ -200,6 +201,8 @@ export class Painting {
   private readonly leaves: Leaves;
   private readonly batch: InstanceBatch;
   private readonly herd: Herd;
+  /** The beavers of the dam, who come with their lake: not bought one by one. */
+  private readonly beavers: Herd;
   private readonly disposables: { dispose(): void }[] = [];
   private readonly fog: THREE.Fog;
   private readonly fogged: THREE.Object3D[];
@@ -457,6 +460,8 @@ export class Painting {
       },
     );
     this.root.add(this.herd.group);
+    this.beavers = new Herd(animals, planBeavers(terrain, seed), terrain);
+    this.root.add(this.beavers.group);
 
     this.sky = new Sky(ambience);
     this.root.add(this.sky.mesh);
@@ -716,6 +721,7 @@ export class Painting {
         parts.instances +
         parts.clouds +
         this.herd.triangles +
+        this.beavers.triangles +
         effectTriangles(flappers.length, leaves.length, puffs.length) +
         rainbowTriangles +
         drifterTriangles +
@@ -727,7 +733,7 @@ export class Painting {
       instancedTriangles: parts.instances,
       cloudTriangles: parts.clouds,
       animals: this.herd.group.children.length,
-      animalTriangles: this.herd.triangles,
+      animalTriangles: this.herd.triangles + this.beavers.triangles,
       trees: planting.trees.length,
       largestTree: infos.reduce((max, info) => Math.max(max, info.triangles), 0),
       treeGenerationMs: this.forest.generationMs,
@@ -837,7 +843,7 @@ export class Painting {
     const before = this.herd.triangles;
     for (const member of arriving.members) this.herd.add(member);
     this.stats.animals = this.herd.size;
-    this.stats.animalTriangles = this.herd.triangles;
+    this.stats.animalTriangles = this.herd.triangles + this.beavers.triangles;
     this.stats.triangles += this.herd.triangles - before;
     const at = animalState(arriving.members.at(-1)!, time, this.followedState);
     this.burst(at.x, at.y, at.z, time);
@@ -871,6 +877,11 @@ export class Painting {
   /** Where the animals stand, and how tall they are. */
   animalSpots(): ReturnType<Herd['spots']> {
     return this.herd.spots();
+  }
+
+  /** Where the beavers of the dam are. */
+  beaverSpots(): ReturnType<Herd['spots']> {
+    return this.beavers.spots();
   }
 
   /** Where the eagles fly (or sleep, at night). */
@@ -939,6 +950,14 @@ export class Painting {
             ? { kind: 'rocket', name: spot.name }
             : null,
         busy: () => this.herd.flying(i, time),
+      }),
+    );
+    // The beavers react too, but keep their secret to the animals of the meadow.
+    this.beavers.spots().forEach((spot, i) =>
+      consider(spot.x, spot.y, spot.z, spot.height, 0.8, {
+        key: `beaver:${i}`,
+        react: () =>
+          this.beavers.react(i, time, camera.position) ? { kind: 'animal', name: spot.name } : null,
       }),
     );
     this.forest.trees.forEach((tree, i) => {
@@ -1155,6 +1174,7 @@ export class Painting {
     if (this.followed && time > this.followed.until) this.followed = null;
     this.follow(time);
     this.herd.update(time);
+    this.beavers.update(time);
     this.smoke.update(time);
     this.glow.update(time);
     if (this.queen) this.glow.setQueen(queenAt(this.queen, time, this.queenPoint));
@@ -1262,6 +1282,7 @@ export class Painting {
     this.leaves.dispose();
     this.batch.dispose();
     this.herd.dispose();
+    this.beavers.dispose();
     for (const { body } of this.soarers) body?.dispose();
     for (const d of this.disposables) d.dispose();
     this.materials.dispose();

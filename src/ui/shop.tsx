@@ -19,6 +19,7 @@ export const ANIMAL_LABELS: Record<AnimalName, string> = {
   Ibex: 'Un bouquetin',
   Marmot: 'Une marmotte',
   Eagle: 'Un aigle',
+  Beaver: 'Un castor',
 };
 
 const labelOf = (article: Article) => {

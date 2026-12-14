@@ -269,11 +269,16 @@ ANIMALS = {
     "Chamois": (MADE, HOOFED),
     "Ibex": (MADE, HOOFED),
     "Marmot": (MADE, CANINE),
+    "Beaver": (MADE, CANINE),
     "Eagle": (MADE, BIRD),
 }
 
 if __name__ == "__main__":
+    # ONLY=Beaver,Fox to make some of them only.
+    only = os.environ.get("ONLY", "").split(",")
     for file, (folder, how) in ANIMALS.items():
+        if only != [""] and file not in only:
+            continue
         path = os.path.join(folder, file + (".gltf" if folder == PACK else ".glb"))
         scene, rig, sleep = build(path, "Sleep" + file, how)
         print(file, export(scene, rig, file), "bytes")

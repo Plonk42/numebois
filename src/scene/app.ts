@@ -288,10 +288,14 @@ export class SceneApp {
     };
   }
 
-  /** Where each animal shows on the screen, in CSS pixels, at half its height; asleep or not. */
-  animalsOnScreen(): { name: AnimalName; x: number; y: number; asleep: boolean }[] {
+  /**
+   * Where each animal shows on the screen, in CSS pixels, at half its height; asleep or not.
+   * The beavers of the dam apart.
+   */
+  animalsOnScreen(beavers = false): { name: AnimalName; x: number; y: number; asleep: boolean }[] {
     const canvas = this.stage.canvas;
-    return (this.painting?.animalSpots() ?? []).map((spot) => {
+    const spots = beavers ? this.painting?.beaverSpots() : this.painting?.animalSpots();
+    return (spots ?? []).map((spot) => {
       const point = new THREE.Vector3(spot.x, spot.y + spot.height / 2, spot.z);
       point.project(this.stage.camera);
       return {
