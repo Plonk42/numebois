@@ -252,3 +252,26 @@ test('une astuce jusqu’au bout, puis sa page dans le Carnet', async ({ page })
   await expect.poll(async () => (await game(page)).phase).toBe('notebook');
   expect(errors).toEqual([]);
 });
+
+/** « Passer par la dizaine » (#230): a subtraction done upside down, named with the astuce's words. */
+test('passer par la dizaine : un essai à l’envers, puis juste', async ({ page }) => {
+  await page.goto(
+    './?lesson=mental-math.subtract/par-la-dizaine&name=Zébulon&seed=3&stage=0&quality=low',
+  );
+  await page.evaluate(() => window.__numebois!.ready);
+  const card = page.locator('#question');
+  const hint = card.locator('.hint');
+  for (const step of [0, 1, 2]) {
+    if (step === 2) await expect(hint).toContainText('Voilà !', { timeout: 30_000 });
+    await card.getByRole('button', { name: 'Suivant' }).click();
+    await expect.poll(async () => (await game(page)).lesson?.step).toBe(step + 1);
+  }
+  await expect(card.locator('.jumps .box.asked')).toHaveText('?');
+  const { exercise } = (await game(page)).lesson!;
+  // 6 − 3 instead of 3 − 6: 43.
+  await driver(exercise!.input).answer(page, exercise!.input, '43');
+  await expect(hint).toContainText('à l’envers');
+  await expect(hint).toContainText('Descends d’abord jusqu’à 40, puis enlève le reste.');
+  await driver(exercise!.input).answer(page, exercise!.input, '37');
+  await expect(hint).toContainText('Bravo !');
+});

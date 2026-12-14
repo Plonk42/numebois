@@ -1233,38 +1233,38 @@
   height: 100%;
   min-height: 0;
 }
-/* Doubling (#180): a box per double, a jump « double » between two; the one to find dashed, like the answer box. */
-.bench > .work:has(.doubling) {
+/* Jumps (#180, #230): a box per number, a named jump between two; the one to find dashed, like the answer box. */
+.bench > .work:has(.jumps) {
   align-content: center;
   gap: 48px;
 }
-.doubling {
+.jumps {
   width: 100%;
 }
-.doubling .box rect {
+.jumps .box rect {
   fill: #e6f6da;
   stroke: #8fcf6b;
   stroke-width: 4;
 }
-.doubling .box.asked rect {
+.jumps .box.asked rect {
   fill: #fffdf7;
   stroke: #c9b48f;
   stroke-dasharray: 12 8;
 }
-.doubling .box text {
+.jumps .box text {
   font-size: 38px;
   font-weight: 700;
   text-anchor: middle;
   fill: #2f4a3a;
 }
-.doubling .jump path {
+.jumps .jump path {
   fill: none;
   stroke: #4a7fc1;
   stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.doubling .jump text {
+.jumps .jump text {
   font-size: 22px;
   font-weight: 700;
   text-anchor: middle;

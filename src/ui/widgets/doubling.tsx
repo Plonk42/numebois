@@ -5,15 +5,22 @@ const GAP = 52;
 const OVER = 58;
 
 /**
- * A number doubled again and again (#180): a box per number, a jump « double » from each to the
- * next; a double to find has a dashed box and a « ? », in the colour of the answer box.
+ * A number doubled again and again (#180), or taken away from step by step (#230): a box per
+ * number, a jump with its label from each to the next; a number to find has a dashed box and a
+ * « ? », in the colour of the answer box.
  */
-export function DoublingFigure({ values }: { values: readonly (number | null)[] }) {
+export function JumpsFigure({
+  values,
+  labels,
+}: {
+  values: readonly (number | null)[];
+  labels: readonly string[];
+}) {
   const step = BOX_WIDTH + GAP;
   const width = values.length * step - GAP;
   return (
     <svg
-      class="doubling"
+      class="jumps"
       viewBox={`-4 -4 ${width + 8} ${OVER + BOX_HEIGHT + 8}`}
       style={{ maxWidth: `${width + 8}px` }}
     >
@@ -29,7 +36,7 @@ export function DoublingFigure({ values }: { values: readonly (number | null)[] 
               d={`M${to - 6} ${OVER - 18} L${to} ${OVER - 4} L${to - 15} ${OVER - 3}`}
             />
             <text x={middle} y={OVER - 34}>
-              double
+              {labels[i]}
             </text>
           </g>
         );

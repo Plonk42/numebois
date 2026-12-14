@@ -116,7 +116,7 @@ export function generateAdd(rng: Rng, level: number): OperationExercise {
 export const SUBTRACT_LEVELS = 5;
 
 export function generateSubtract(rng: Rng, level: number): OperationExercise {
-  const subtract = (a: number, b: number) => operation(SUBTRACT, level, a, '−', b);
+  const subtract = (a: number, b: number) => subtractOperation(a, b, level);
   switch (level) {
     case 0: {
       const u = rng.int(1, 9);
@@ -143,6 +143,10 @@ export function generateSubtract(rng: Rng, level: number): OperationExercise {
     default:
       throw levelError(level);
   }
+}
+
+export function subtractOperation(a: number, b: number, level: number): OperationExercise {
+  return operation(SUBTRACT, level, a, '−', b);
 }
 
 /**

@@ -187,6 +187,8 @@ export type Figure =
   | { kind: 'share'; items: number; groups: number; item: string; group: string }
   /** A number doubled again and again (#180), from `values[0]`; `null` for a double to find. */
   | { kind: 'doubling'; values: readonly (number | null)[] }
+  /** The same boxes, each jump named by its `labels` (« − 2 », #230); `null` for a number to find. */
+  | { kind: 'jumps'; values: readonly (number | null)[]; labels: readonly string[] }
   /**
    * `value × factor` cut into its tens and its units (#181), each times `factor`; with
    * `products`, both products and their sum.

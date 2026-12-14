@@ -16,7 +16,7 @@ import { Jug, ScaleDial } from './gauge';
 import { ConversionTable, Purse } from './units';
 import { FractionEntry, FractionFigure, PartsColour } from './fraction';
 import { ShareFigure } from './share';
-import { DoublingFigure } from './doubling';
+import { JumpsFigure } from './doubling';
 import { CutFigure } from './cut';
 
 /** What every widget receives; the validation and the hints come from the domain. */
@@ -81,7 +81,10 @@ const FIGURES: Figures = {
   money: ({ figure }) => <Purse cents={figure.cents} />,
   fraction: ({ figure }) => <FractionFigure wholes={figure.wholes} />,
   share: ({ figure }) => <ShareFigure {...figure} />,
-  doubling: ({ figure }) => <DoublingFigure values={figure.values} />,
+  doubling: ({ figure: { values } }) => (
+    <JumpsFigure values={values} labels={values.slice(1).map(() => 'double')} />
+  ),
+  jumps: ({ figure: { values, labels } }) => <JumpsFigure values={values} labels={labels} />,
   cut: ({ figure: { value, factor, products } }) => (
     <CutFigure value={value} factor={factor} products={products} />
   ),
